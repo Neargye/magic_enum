@@ -508,6 +508,17 @@ TEST_CASE("istream_operators") {
   require_istream(number::three, "three");
 }
 
+TEST_CASE("istream_operators with wide input") {
+  require_istream(Color::GREEN, L"GREEN");
+
+  using namespace magic_enum::istream_operators;
+  std::wistringstream stream{L"\u0147REEN"};
+  auto value = Color::BLUE;
+  stream >> value;
+  REQUIRE(stream.fail());
+  REQUIRE(value == Color::BLUE);
+}
+
 TEST_CASE("istream_operators invalid input with custom traits") {
   using namespace magic_enum::istream_operators;
   using String = std::basic_string<char, CustomCharTraits<char>>;
@@ -677,6 +688,7 @@ TEST_CASE("flags istream_operators") {
   require_istream(Directions::Right, "Right");
   require_istream(Directions::Left, "Left");
   require_istream(Directions::Right | Directions::Left, "Left|Right");
+  require_istream(Directions::Right | Directions::Left, L"Left|Right");
 
   require_istream(number::two, "two");
   require_istream(number::three, "three");

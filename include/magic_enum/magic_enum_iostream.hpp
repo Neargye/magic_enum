@@ -114,13 +114,29 @@ std::basic_istream<Char, Traits>& operator>>(std::basic_istream<Char, Traits>& i
   if (!(is >> s)) {
     return is;
   }
-  const auto v = [&] {
+  const auto parse_name = []([[maybe_unused]] string_view name) {
     if constexpr (detail::count_v<D, detail::subtype_v<D>> == 0) {
       return optional<D>{};
     } else if constexpr (detail::subtype_v<D> == detail::enum_subtype::flags) {
-      return magic_enum::enum_flags_cast<D>(string_view{s.data(), s.size()});
+      return magic_enum::enum_flags_cast<D>(name);
     } else {
-      return magic_enum::enum_cast<D>(string_view{s.data(), s.size()});
+      return magic_enum::enum_cast<D>(name);
+    }
+  };
+  const auto v = [&] {
+    if constexpr (std::is_same_v<Char, char_type>) {
+      return parse_name(string_view{s.data(), s.size()});
+    } else {
+      std::basic_string<char_type> name;
+      name.reserve(s.size());
+      for (const auto c : s) {
+        const auto converted = static_cast<char_type>(c);
+        if (static_cast<Char>(converted) != c) {
+          return optional<D>{};
+        }
+        name.push_back(converted);
+      }
+      return parse_name(string_view{name.data(), name.size()});
     }
   }();
   if (v) {

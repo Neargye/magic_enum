@@ -181,6 +181,7 @@ TEST_CASE("ostream_operators") {
 TEST_CASE("istream_operators") {
   require_istream(Color::GREEN, L"GREEN");
   require_istream(Color::BLUE, L"BLUE");
+  require_istream(Color::GREEN, "GREEN");
 }
 
 TEST_CASE("wide String parameter") {
