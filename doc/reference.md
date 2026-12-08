@@ -954,7 +954,7 @@ basic_istream<Char, Traits>& operator>>(basic_istream<Char, Traits>& is, E& valu
 
 * Defined in header `<magic_enum/magic_enum_iostream.hpp>`
 
-* Reads one word with `enum_cast`, or `enum_flags_cast` for flags. An invalid name sets `failbit` and leaves the value unchanged. The stream character type must be `magic_enum::char_type`.
+* Reads one word with `enum_cast`, or `enum_flags_cast` for flags. An invalid name sets `failbit` and leaves the value unchanged. A stream character type other than `magic_enum::char_type` is converted unit by unit without transcoding, so a character that does not fit `char_type` sets `failbit`.
 
 * Prefer [`MAGIC_ENUM_DEFINE_IOSTREAM_OPERATORS`](#magic_enum_define_iostream_operators). Otherwise keep the `using` inside a function. See [namespace risks](#risks-of-operator-namespaces).
 

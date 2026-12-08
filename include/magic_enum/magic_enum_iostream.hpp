@@ -68,6 +68,30 @@ std::basic_ostream<Char, Traits>& write_name(std::basic_ostream<Char, Traits>& o
   }
 }
 
+// Code units are cast without transcoding, as in write_name.
+// A unit that does not survive the cast fails instead of matching by truncation.
+template <typename E, typename Char, typename Traits>
+optional<E> read_name(const std::basic_string<Char, Traits>& s) {
+  if constexpr (count_v<E, subtype_v<E>> == 0) {
+    return optional<E>{};
+  } else if constexpr (!std::is_same_v<Char, char_type>) {
+    std::basic_string<char_type> name;
+    name.reserve(s.size());
+    for (const auto c : s) {
+      const auto converted = static_cast<char_type>(c);
+      if (static_cast<Char>(converted) != c) {
+        return optional<E>{};
+      }
+      name.push_back(converted);
+    }
+    return detail::read_name<E>(name);
+  } else if constexpr (subtype_v<E> == enum_subtype::flags) {
+    return magic_enum::enum_flags_cast<E>(string_view{s.data(), s.size()});
+  } else {
+    return magic_enum::enum_cast<E>(string_view{s.data(), s.size()});
+  }
+}
+
 } // namespace magic_enum::detail
 
 // Warning: a using directive enables stream operators for every enum in scope, including enums from other libraries.
@@ -114,32 +138,7 @@ std::basic_istream<Char, Traits>& operator>>(std::basic_istream<Char, Traits>& i
   if (!(is >> s)) {
     return is;
   }
-  const auto parse_name = []([[maybe_unused]] string_view name) {
-    if constexpr (detail::count_v<D, detail::subtype_v<D>> == 0) {
-      return optional<D>{};
-    } else if constexpr (detail::subtype_v<D> == detail::enum_subtype::flags) {
-      return magic_enum::enum_flags_cast<D>(name);
-    } else {
-      return magic_enum::enum_cast<D>(name);
-    }
-  };
-  const auto v = [&] {
-    if constexpr (std::is_same_v<Char, char_type>) {
-      return parse_name(string_view{s.data(), s.size()});
-    } else {
-      std::basic_string<char_type> name;
-      name.reserve(s.size());
-      for (const auto c : s) {
-        const auto converted = static_cast<char_type>(c);
-        if (static_cast<Char>(converted) != c) {
-          return optional<D>{};
-        }
-        name.push_back(converted);
-      }
-      return parse_name(string_view{name.data(), name.size()});
-    }
-  }();
-  if (v) {
+  if (const auto v = detail::read_name<D>(s)) {
     value = *v;
   } else {
     is.setstate(std::basic_ios<Char>::failbit);
