@@ -207,6 +207,18 @@ TEST_CASE("containers_bitset_iostream") {
   REQUIRE(bits == expected);
 }
 
+TEST_CASE("containers_bitset_iostream_with_narrow_stream") {
+  magic_enum::containers::bitset<Color> bits {Color::RED, Color::BLUE};
+  std::ostringstream output;
+  output << bits;
+  REQUIRE(output.str() == "red|BLUE");
+
+  std::istringstream input {"GREEN"};
+  input >> bits;
+  const magic_enum::containers::bitset<Color> expected {Color::GREEN};
+  REQUIRE(bits == expected);
+}
+
 TEST_CASE("containers_bitset_ostream_field_width") {
   const magic_enum::containers::bitset<Color> bits{Color::RED, Color::BLUE};
   for (const bool left : {false, true}) {

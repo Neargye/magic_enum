@@ -1164,21 +1164,49 @@ class bitset {
 
   [[nodiscard]] constexpr unsigned long to_ulong(detail::raw_access_t raw) const { return to_<unsigned long>(raw); }
 
-  template <typename Traits>
-  friend std::basic_ostream<char_type, Traits>& operator<<(std::basic_ostream<char_type, Traits>& o, const bitset& bs) {
+  // Code units are cast without transcoding, as in the enum stream operators.
+  template <typename Char, typename Traits>
+  friend std::basic_ostream<Char, Traits>& operator<<(std::basic_ostream<Char, Traits>& o, const bitset& bs) {
     const auto s = bs.to_string();
-    return o << std::basic_string_view<char_type, Traits>{s.data(), s.size()};
+    if constexpr (std::is_same_v<Char, char_type>) {
+      return o << std::basic_string_view<Char, Traits>{s.data(), s.size()};
+    } else {
+      std::basic_string<Char, Traits> converted;
+      converted.reserve(s.size());
+      for (const auto c : s) {
+        converted.push_back(static_cast<Char>(c));
+      }
+      return o << converted;
+    }
   }
 
-  template <typename Traits>
-  friend std::basic_istream<char_type, Traits>& operator>>(std::basic_istream<char_type, Traits>& i, bitset& bs) {
-    std::basic_string<char_type, Traits> s;
+  template <typename Char, typename Traits>
+  friend std::basic_istream<Char, Traits>& operator>>(std::basic_istream<Char, Traits>& i, bitset& bs) {
+    std::basic_string<Char, Traits> s;
     if (i >> s) {
+      // A unit that does not survive the cast fails instead of matching by truncation.
+      std::basic_string<char_type> name;
+      string_view names;
+      bool converted = true;
+      if constexpr (std::is_same_v<Char, char_type>) {
+        names = string_view{s.data(), s.size()};
+      } else {
+        name.reserve(s.size());
+        for (const auto c : s) {
+          const auto unit = static_cast<char_type>(c);
+          if (static_cast<Char>(unit) != c) {
+            converted = false;
+            break;
+          }
+          name.push_back(unit);
+        }
+        names = string_view{name.data(), name.size()};
+      }
       bitset result;
-      if (result.set_names(string_view{s.data(), s.size()})) {
+      if (converted && result.set_names(names)) {
         bs = result;
       } else {
-        i.setstate(std::basic_istream<char_type, Traits>::failbit);
+        i.setstate(std::basic_istream<Char, Traits>::failbit);
       }
     }
     return i;
