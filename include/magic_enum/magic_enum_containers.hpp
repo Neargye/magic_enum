@@ -37,12 +37,12 @@
 #if MAGIC_ENUM_VERSION_MAJOR != 0 || MAGIC_ENUM_VERSION_MINOR != 10 || MAGIC_ENUM_VERSION_PATCH != 0
 #  error "magic_enum headers of different versions are mixed. Check the include paths."
 #endif
+#include "magic_enum_iostream.hpp"
 
 #ifndef MAGIC_ENUM_USE_STD_MODULE
 #  include <initializer_list>
 #  include <iosfwd>
 #  include <iterator>
-#  include <string_view>
 #endif
 
 #if !defined(MAGIC_ENUM_USE_STD_MODULE) && __has_include(<bit>) && (__cplusplus >= 202002L || (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L))
@@ -1164,46 +1164,18 @@ class bitset {
 
   [[nodiscard]] constexpr unsigned long to_ulong(detail::raw_access_t raw) const { return to_<unsigned long>(raw); }
 
-  // Code units are cast without transcoding, as in the enum stream operators.
   template <typename Char, typename Traits>
   friend std::basic_ostream<Char, Traits>& operator<<(std::basic_ostream<Char, Traits>& o, const bitset& bs) {
     const auto s = bs.to_string();
-    if constexpr (std::is_same_v<Char, char_type>) {
-      return o << std::basic_string_view<Char, Traits>{s.data(), s.size()};
-    } else {
-      std::basic_string<Char, Traits> converted;
-      converted.reserve(s.size());
-      for (const auto c : s) {
-        converted.push_back(static_cast<Char>(c));
-      }
-      return o << converted;
-    }
+    return magic_enum::detail::write_name(o, string_view{s.data(), s.size()});
   }
 
   template <typename Char, typename Traits>
   friend std::basic_istream<Char, Traits>& operator>>(std::basic_istream<Char, Traits>& i, bitset& bs) {
     std::basic_string<Char, Traits> s;
     if (i >> s) {
-      // A unit that does not survive the cast fails instead of matching by truncation.
-      std::basic_string<char_type> name;
-      string_view names;
-      bool converted = true;
-      if constexpr (std::is_same_v<Char, char_type>) {
-        names = string_view{s.data(), s.size()};
-      } else {
-        name.reserve(s.size());
-        for (const auto c : s) {
-          const auto unit = static_cast<char_type>(c);
-          if (static_cast<Char>(unit) != c) {
-            converted = false;
-            break;
-          }
-          name.push_back(unit);
-        }
-        names = string_view{name.data(), name.size()};
-      }
       bitset result;
-      if (converted && result.set_names(names)) {
+      if (magic_enum::detail::parse_stream_name(s, [&result](string_view name) { return result.set_names(name); })) {
         bs = result;
       } else {
         i.setstate(std::basic_istream<Char, Traits>::failbit);
