@@ -326,6 +326,11 @@ struct name_sort_impl<void, Cmp> {
   }
 };
 
+// Swaps the case-insensitive less, so a name sorts before its prefix like with name_greater<>.
+struct greater_case_insensitive {
+  [[nodiscard]] constexpr bool operator()(string_view s1, string_view s2) const { return detail::lexicographical_compare<case_insensitive<std::less<>>>(s2, s1); }
+};
+
 struct raw_access_t {};
 
 template <typename Parent, typename Iterator, typename Predicate>
@@ -555,7 +560,7 @@ using name_greater = detail::name_sort_impl<E, std::greater<>>;
 
 using name_less_case_insensitive = detail::name_sort_impl<void, detail::case_insensitive<std::less<>>>;
 
-using name_greater_case_insensitive = detail::name_sort_impl<void, detail::case_insensitive<std::greater<>>>;
+using name_greater_case_insensitive = detail::name_sort_impl<void, detail::greater_case_insensitive>;
 
 template <typename E = void>
 using default_indexing = detail::indexing<E>;

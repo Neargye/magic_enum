@@ -326,6 +326,8 @@ struct UnderlyingLess {
 
 enum class EquivalentNames { A, a };
 
+enum class PrefixNames { Red, RedDark, Blue };
+
 struct NonCopyablePredicate {
   NonCopyablePredicate() = default;
   NonCopyablePredicate(const NonCopyablePredicate&) = delete;
@@ -499,6 +501,20 @@ TEST_CASE("name comparator categories") {
   REQUIRE(CharLess{}("BLUE", Color::RED));
   REQUIRE_FALSE(StringLess{}(Color::RED, Color::GREEN));
   REQUIRE_FALSE(CharLess{}(Color::RED, Color::GREEN));
+}
+
+TEST_CASE("name_greater_case_insensitive orders a prefix like name_greater") {
+  using namespace magic_enum::containers;
+  REQUIRE(name_greater<>{}(PrefixNames::RedDark, PrefixNames::Red));
+  REQUIRE(name_greater_case_insensitive{}(PrefixNames::RedDark, PrefixNames::Red));
+  REQUIRE_FALSE(name_greater_case_insensitive{}(PrefixNames::Red, PrefixNames::RedDark));
+  REQUIRE(name_greater_case_insensitive{}("reddark", PrefixNames::Red));
+
+  const set<PrefixNames, name_greater<>> keys{PrefixNames::Red, PrefixNames::RedDark, PrefixNames::Blue};
+  const set<PrefixNames, name_greater_case_insensitive> ci_keys{PrefixNames::Red, PrefixNames::RedDark, PrefixNames::Blue};
+  REQUIRE(*ci_keys.begin() == PrefixNames::RedDark);
+  REQUIRE(std::equal(ci_keys.begin(), ci_keys.end(), keys.begin(), keys.end()));
+  REQUIRE(*ci_keys.find("RED") == PrefixNames::Red);
 }
 
 TEST_CASE("containers_array") {
