@@ -70,25 +70,32 @@ std::basic_ostream<Char, Traits>& write_name(std::basic_ostream<Char, Traits>& o
 
 // Code units are cast without transcoding, as in write_name.
 // A unit that does not survive the cast fails instead of matching by truncation.
-template <typename E, typename Char, typename Traits>
-optional<E> read_name(const std::basic_string<Char, Traits>& s) {
-  if constexpr (count_v<E, subtype_v<E>> == 0) {
-    return optional<E>{};
-  } else if constexpr (!std::is_same_v<Char, char_type>) {
+template <typename Char, typename Traits, typename Parse>
+auto parse_stream_name(const std::basic_string<Char, Traits>& s, Parse&& parse) -> decltype(parse(string_view{})) {
+  if constexpr (std::is_same_v<Char, char_type>) {
+    return parse(string_view{s.data(), s.size()});
+  } else {
     std::basic_string<char_type> name;
     name.reserve(s.size());
     for (const auto c : s) {
       const auto converted = static_cast<char_type>(c);
       if (static_cast<Char>(converted) != c) {
-        return optional<E>{};
+        return {};
       }
       name.push_back(converted);
     }
-    return detail::read_name<E>(name);
+    return parse(string_view{name.data(), name.size()});
+  }
+}
+
+template <typename E, typename Char, typename Traits>
+optional<E> read_name(const std::basic_string<Char, Traits>& s) {
+  if constexpr (count_v<E, subtype_v<E>> == 0) {
+    return optional<E>{};
   } else if constexpr (subtype_v<E> == enum_subtype::flags) {
-    return magic_enum::enum_flags_cast<E>(string_view{s.data(), s.size()});
+    return detail::parse_stream_name(s, [](string_view name) { return magic_enum::enum_flags_cast<E>(name); });
   } else {
-    return magic_enum::enum_cast<E>(string_view{s.data(), s.size()});
+    return detail::parse_stream_name(s, [](string_view name) { return magic_enum::enum_cast<E>(name); });
   }
 }
 

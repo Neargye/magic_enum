@@ -1220,7 +1220,7 @@ explicit bitset(E starter) -> bitset<E>;
 
 * `to_string<String>()` has the same [`String` requirements](#enum_flags) as `enum_flags_name`.
 
-* Stream input reads one word with `'|'` as the separator. An invalid name sets `failbit` and leaves the bitset unchanged.
+* Stream input reads one word with `'|'` as the separator. An invalid name sets `failbit` and leaves the bitset unchanged. A stream character type other than `magic_enum::char_type` is converted unit by unit without transcoding, so a character that does not fit `char_type` sets `failbit`.
 
 * Supports `std::hash`.
 

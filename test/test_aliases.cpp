@@ -192,9 +192,10 @@ TEST_CASE("string containers") {
   const auto raw = colors.to_string(magic_enum::containers::raw_access);
   REQUIRE(std::string_view{raw.data(), raw.size()} == "101");
 
-  std::ostringstream stream;
-  stream << colors;
-  REQUIRE(stream.str() == "RED|BLUE");
+  require_ostream(colors, "RED|BLUE");
+  require_ostream(colors, L"RED|BLUE");
+  require_istream(colors, "RED|BLUE");
+  require_istream(colors, L"RED|BLUE");
 }
 
 TEST_CASE("ostream_operators") {

@@ -196,15 +196,18 @@ TEST_CASE("wide String parameter") {
 }
 
 TEST_CASE("containers_bitset_iostream") {
-  magic_enum::containers::bitset<Color> bits {Color::RED, Color::BLUE};
-  std::wstringstream output;
-  output << bits;
-  REQUIRE(output.str() == L"red|BLUE");
+  using Bitset = containers::bitset<Color>;
+  Bitset bits{Color::RED, Color::BLUE};
+  require_ostream(bits, L"red|BLUE");
+  require_ostream(bits, "red|BLUE");
 
-  std::wstringstream input {L"GREEN"};
-  input >> bits;
-  const magic_enum::containers::bitset<Color> expected {Color::GREEN};
-  REQUIRE(bits == expected);
+  std::wistringstream wide{L"GREEN"};
+  REQUIRE(static_cast<bool>(wide >> bits));
+  REQUIRE(bits == Bitset{Color::GREEN});
+
+  std::istringstream narrow{"red|BLUE"};
+  REQUIRE(static_cast<bool>(narrow >> bits));
+  REQUIRE(bits == Bitset{Color::RED, Color::BLUE});
 }
 
 TEST_CASE("containers_bitset_ostream_field_width") {

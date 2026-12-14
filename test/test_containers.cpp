@@ -872,6 +872,39 @@ TEST_CASE("containers_bitset_ostream_field_width") {
   REQUIRE(std::string(result.data(), result.size()) == "___RED!");
 }
 
+TEST_CASE("containers_bitset_iostream_with_wide_stream") {
+  using Bitset = magic_enum::containers::bitset<Color>;
+  const Bitset bits{Color::RED, Color::BLUE};
+
+  std::wostringstream output;
+  output.fill(L'_');
+  output.width(12);
+  REQUIRE(&(output << bits) == &output);
+  REQUIRE(output.width() == 0);
+  output << L'!';
+  REQUIRE(output.str() == L"____RED|BLUE!");
+
+  struct CustomTraits : std::char_traits<wchar_t> {};
+  std::basic_ostringstream<wchar_t, CustomTraits> custom;
+  custom << bits;
+  const auto result = custom.str();
+  REQUIRE(std::wstring(result.data(), result.size()) == L"RED|BLUE");
+
+  Bitset streamed{Color::RED};
+  std::wistringstream input{L"GREEN|BLUE"};
+  REQUIRE(static_cast<bool>(input >> streamed));
+  REQUIRE(streamed == Bitset{Color::GREEN, Color::BLUE});
+
+  // A code unit that does not fit char_type fails instead of matching by truncation.
+  std::wistringstream lossy{L"\u0147REEN"};
+  REQUIRE_FALSE(static_cast<bool>(lossy >> streamed));
+  REQUIRE(streamed == Bitset{Color::GREEN, Color::BLUE});
+
+  std::wistringstream invalid{L"GREEN|PURPLE"};
+  REQUIRE_FALSE(static_cast<bool>(invalid >> streamed));
+  REQUIRE(streamed == Bitset{Color::GREEN, Color::BLUE});
+}
+
 TEST_CASE("containers_bitset_hash") {
   using namespace magic_enum::bitwise_operators;
   using magic_enum::containers::bitset;

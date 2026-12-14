@@ -37,12 +37,12 @@
 #if MAGIC_ENUM_VERSION_MAJOR != 0 || MAGIC_ENUM_VERSION_MINOR != 10 || MAGIC_ENUM_VERSION_PATCH != 0
 #  error "magic_enum headers of different versions are mixed. Check the include paths."
 #endif
+#include "magic_enum_iostream.hpp"
 
 #ifndef MAGIC_ENUM_USE_STD_MODULE
 #  include <initializer_list>
 #  include <iosfwd>
 #  include <iterator>
-#  include <string_view>
 #endif
 
 #if !defined(MAGIC_ENUM_USE_STD_MODULE) && __has_include(<bit>) && (__cplusplus >= 202002L || (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L))
@@ -1171,21 +1171,21 @@ class bitset {
 
   [[nodiscard]] constexpr unsigned long to_ulong(detail::raw_access_t raw) const { return to_<unsigned long>(raw); }
 
-  template <typename Traits>
-  friend std::basic_ostream<char_type, Traits>& operator<<(std::basic_ostream<char_type, Traits>& o, const bitset& bs) {
+  template <typename Char, typename Traits>
+  friend std::basic_ostream<Char, Traits>& operator<<(std::basic_ostream<Char, Traits>& o, const bitset& bs) {
     const auto s = bs.to_string();
-    return o << std::basic_string_view<char_type, Traits>{s.data(), s.size()};
+    return magic_enum::detail::write_name(o, string_view{s.data(), s.size()});
   }
 
-  template <typename Traits>
-  friend std::basic_istream<char_type, Traits>& operator>>(std::basic_istream<char_type, Traits>& i, bitset& bs) {
-    std::basic_string<char_type, Traits> s;
+  template <typename Char, typename Traits>
+  friend std::basic_istream<Char, Traits>& operator>>(std::basic_istream<Char, Traits>& i, bitset& bs) {
+    std::basic_string<Char, Traits> s;
     if (i >> s) {
       bitset result;
-      if (result.set_names(string_view{s.data(), s.size()})) {
+      if (magic_enum::detail::parse_stream_name(s, [&result](string_view name) { return result.set_names(name); })) {
         bs = result;
       } else {
-        i.setstate(std::basic_istream<char_type, Traits>::failbit);
+        i.setstate(std::basic_istream<Char, Traits>::failbit);
       }
     }
     return i;
