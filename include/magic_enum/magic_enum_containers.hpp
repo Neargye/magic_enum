@@ -326,9 +326,11 @@ struct name_sort_impl<void, Cmp> {
   }
 };
 
-// Swaps the case-insensitive less, so a name sorts before its prefix like with name_greater<>.
 struct greater_case_insensitive {
-  [[nodiscard]] constexpr bool operator()(string_view s1, string_view s2) const { return detail::lexicographical_compare<case_insensitive<std::less<>>>(s2, s1); }
+  [[nodiscard]] constexpr bool operator()(string_view lhs, string_view rhs) const {
+    // Reverse the whole comparison so longer names precede their prefixes.
+    return detail::lexicographical_compare<case_insensitive<std::less<>>>(rhs, lhs);
+  }
 };
 
 struct raw_access_t {};

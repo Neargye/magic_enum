@@ -503,18 +503,21 @@ TEST_CASE("name comparator categories") {
   REQUIRE_FALSE(CharLess{}(Color::RED, Color::GREEN));
 }
 
-TEST_CASE("name_greater_case_insensitive orders a prefix like name_greater") {
+TEST_CASE("name_greater_case_insensitive orders longer names before their prefixes") {
   using namespace magic_enum::containers;
-  REQUIRE(name_greater<>{}(PrefixNames::RedDark, PrefixNames::Red));
-  REQUIRE(name_greater_case_insensitive{}(PrefixNames::RedDark, PrefixNames::Red));
-  REQUIRE_FALSE(name_greater_case_insensitive{}(PrefixNames::Red, PrefixNames::RedDark));
-  REQUIRE(name_greater_case_insensitive{}("reddark", PrefixNames::Red));
+  using E = PrefixNames;
 
-  const set<PrefixNames, name_greater<>> keys{PrefixNames::Red, PrefixNames::RedDark, PrefixNames::Blue};
-  const set<PrefixNames, name_greater_case_insensitive> ci_keys{PrefixNames::Red, PrefixNames::RedDark, PrefixNames::Blue};
-  REQUIRE(*ci_keys.begin() == PrefixNames::RedDark);
-  REQUIRE(std::equal(ci_keys.begin(), ci_keys.end(), keys.begin(), keys.end()));
-  REQUIRE(*ci_keys.find("RED") == PrefixNames::Red);
+  constexpr name_greater_case_insensitive greater{};
+  REQUIRE(greater(E::RedDark, E::Red));
+  REQUIRE_FALSE(greater(E::Red, E::RedDark));
+  REQUIRE(greater(E::RedDark, "red"));
+  REQUIRE_FALSE(greater(E::Red, "RED"));
+  REQUIRE_FALSE(greater("RED", E::Red));
+
+  const set<E, name_greater_case_insensitive> keys{E::Red, E::RedDark, E::Blue};
+  const E expected[] = {E::RedDark, E::Red, E::Blue};
+  REQUIRE(std::equal(keys.begin(), keys.end(), std::begin(expected), std::end(expected)));
+  REQUIRE(keys.find("RED") == keys.find(E::Red));
 }
 
 TEST_CASE("containers_array") {
