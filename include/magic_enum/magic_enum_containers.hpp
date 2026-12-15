@@ -536,13 +536,9 @@ struct bit_domain {
     }
   }
 
-  [[nodiscard]] static constexpr auto it(std::size_t i) noexcept {
-    if constexpr (skip_zero) {
-      return Index::it(i < zero ? i : i + 1);
-    } else {
-      return Index::it(i);
-    }
-  }
+  [[nodiscard]] static constexpr std::size_t to_index(std::size_t i) noexcept { return skip_zero && i >= zero ? i + 1 : i; }
+
+  [[nodiscard]] static constexpr auto it(std::size_t i) noexcept { return Index::it(to_index(i)); }
 };
 
 template <typename E, typename Index>
@@ -1138,19 +1134,28 @@ class bitset {
     static_assert(std::is_same_v<typename String::value_type, char_type>, "magic_enum::containers::bitset::to_string requires String::value_type to be magic_enum::char_type.");
     String name;
 
-    for (const auto& e : enum_values<E>()) {
-      if (!domain::is_skipped(e) && test(e)) {
-        if (!name.empty()) {
-          name.append(1, sep);
+    const auto append_name = [&](string_view n) {
+      if (!name.empty()) {
+        name.append(1, sep);
+      }
+      name.append(n.data(), n.size());
+    };
+
+    if constexpr (std::is_same_v<Index, default_indexing<E>>) {
+      for (auto i = next_set_bit(0); i < size(); i = next_set_bit(i + 1)) {
+        append_name(enum_names<E>()[domain::to_index(i)]);
+      }
+    } else {
+      // Custom indexing may iterate in a different order from enum_values.
+      for (const auto& e : enum_values<E>()) {
+        if (!domain::is_skipped(e) && test(e)) {
+          append_name(magic_enum::enum_name(e));
         }
-        auto n = magic_enum::enum_name(e);
-        name.append(n.data(), n.size());
       }
     }
     if constexpr (domain::skip_zero) {
       if (none()) {
-        const auto n = magic_enum::enum_name(static_cast<E>(0));
-        name.append(n.data(), n.size());
+        append_name(magic_enum::enum_name(static_cast<E>(0)));
       }
     }
     return name;

@@ -725,7 +725,13 @@ TEST_CASE("containers_bitset") {
 
   magic_enum::containers::bitset<Bits65> too_wide;
   too_wide.set(Bits65::B64);
+  REQUIRE(too_wide.to_string() == "B64");
   REQUIRE_THROWS(static_cast<void>(too_wide.to_ullong(magic_enum::containers::raw_access)));
+
+  too_wide.set(Bits65::B01);
+  too_wide.set(Bits65::B63);
+  REQUIRE(too_wide.to_string(',') == "B01,B63,B64");
+
   if constexpr (std::numeric_limits<unsigned long>::digits < magic_enum::enum_count<Bits65>()) {
     too_wide.reset().set(static_cast<Bits65>(std::numeric_limits<unsigned long>::digits));
     REQUIRE_THROWS(static_cast<void>(too_wide.to_ulong(magic_enum::containers::raw_access)));
@@ -1043,6 +1049,8 @@ TEST_CASE("container indexing preserves the requested order") {
   static_assert(sorted_bits.to_ullong(raw_access) == 5);
   REQUIRE(*sorted_bits.begin() == ReverseOrder::Third);
   REQUIRE(*std::next(sorted_bits.begin()) == ReverseOrder::First);
+  REQUIRE(sorted_bits.to_string() == "First|Third");
+  REQUIRE((bitset<ReverseOrder, SortedIndex>{ReverseOrder::Third}.to_string() == "Third"));
   constexpr bitset<ReverseOrder, default_indexing<>> natural_bits{ReverseOrder::Third};
   REQUIRE(*natural_bits.begin() == ReverseOrder::Third);
 
@@ -1072,6 +1080,7 @@ TEST_CASE("comparator indexing skips a named zero in the middle") {
   static_assert(bits.find(ZeroFlags::B) == bits.begin());
   static_assert(bits.find(ZeroFlags::A) == std::next(bits.begin()));
   constexpr bitset<ZeroFlags, Index> sparse{raw_access, 2};
+  REQUIRE(sparse.to_string() == "A");
   static_assert(sparse.test(ZeroFlags::A) && !sparse.test(ZeroFlags::B));
   REQUIRE(*sparse.begin() == ZeroFlags::A);
   REQUIRE(std::next(sparse.begin()) == sparse.end());
