@@ -1138,13 +1138,25 @@ class bitset {
     static_assert(std::is_same_v<typename String::value_type, char_type>, "magic_enum::containers::bitset::to_string requires String::value_type to be magic_enum::char_type.");
     String name;
 
-    for (const auto& e : enum_values<E>()) {
-      if (!domain::is_skipped(e) && test(e)) {
-        if (!name.empty()) {
-          name.append(1, sep);
+    const auto append_name = [&](string_view n) {
+      if (!name.empty()) {
+        name.append(1, sep);
+      }
+      name.append(n.data(), n.size());
+    };
+
+    if constexpr (std::is_same_v<Index, default_indexing<E>>) {
+      // Default iterators reference enum_values directly and skip unset bits.
+      for (const auto& e : *this) {
+        const auto i = static_cast<std::size_t>(std::addressof(e) - Index::begin());
+        append_name(enum_names<E>()[i]);
+      }
+    } else {
+      // Custom indexing may iterate in a different order from enum_values.
+      for (const auto& e : enum_values<E>()) {
+        if (!domain::is_skipped(e) && test(e)) {
+          append_name(magic_enum::enum_name(e));
         }
-        auto n = magic_enum::enum_name(e);
-        name.append(n.data(), n.size());
       }
     }
     if constexpr (domain::skip_zero) {
