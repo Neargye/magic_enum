@@ -536,13 +536,9 @@ struct bit_domain {
     }
   }
 
-  [[nodiscard]] static constexpr auto it(std::size_t i) noexcept {
-    if constexpr (skip_zero) {
-      return Index::it(i < zero ? i : i + 1);
-    } else {
-      return Index::it(i);
-    }
-  }
+  [[nodiscard]] static constexpr std::size_t to_index(std::size_t i) noexcept { return skip_zero && i >= zero ? i + 1 : i; }
+
+  [[nodiscard]] static constexpr auto it(std::size_t i) noexcept { return Index::it(to_index(i)); }
 };
 
 template <typename E, typename Index>
@@ -1146,10 +1142,8 @@ class bitset {
     };
 
     if constexpr (std::is_same_v<Index, default_indexing<E>>) {
-      // Default iterators reference enum_values directly and skip unset bits.
-      for (const auto& e : *this) {
-        const auto i = static_cast<std::size_t>(std::addressof(e) - Index::begin());
-        append_name(enum_names<E>()[i]);
+      for (auto i = next_set_bit(0); i < size(); i = next_set_bit(i + 1)) {
+        append_name(enum_names<E>()[domain::to_index(i)]);
       }
     } else {
       // Custom indexing may iterate in a different order from enum_values.
@@ -1161,8 +1155,7 @@ class bitset {
     }
     if constexpr (domain::skip_zero) {
       if (none()) {
-        const auto n = magic_enum::enum_name(static_cast<E>(0));
-        name.append(n.data(), n.size());
+        append_name(magic_enum::enum_name(static_cast<E>(0)));
       }
     }
     return name;

@@ -726,9 +726,12 @@ TEST_CASE("containers_bitset") {
   magic_enum::containers::bitset<Bits65> too_wide;
   too_wide.set(Bits65::B64);
   REQUIRE(too_wide.to_string() == "B64");
-  too_wide.set(Bits65::B01);
-  REQUIRE(too_wide.to_string(',') == "B01,B64");
   REQUIRE_THROWS(static_cast<void>(too_wide.to_ullong(magic_enum::containers::raw_access)));
+
+  too_wide.set(Bits65::B01);
+  too_wide.set(Bits65::B63);
+  REQUIRE(too_wide.to_string(',') == "B01,B63,B64");
+
   if constexpr (std::numeric_limits<unsigned long>::digits < magic_enum::enum_count<Bits65>()) {
     too_wide.reset().set(static_cast<Bits65>(std::numeric_limits<unsigned long>::digits));
     REQUIRE_THROWS(static_cast<void>(too_wide.to_ulong(magic_enum::containers::raw_access)));
