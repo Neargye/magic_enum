@@ -95,6 +95,7 @@ function(magic_enum_set_module_std target definition)
   endif()
   if(MAGIC_ENUM_MODULE_IMPORT_STD)
     target_compile_definitions(${target} PRIVATE ${definition})
+    # TODO(CK): target_compile_features(${target} PUBLIC cxx_std_23)
   endif()
 endfunction()
 
@@ -141,7 +142,9 @@ if(MAGIC_ENUM_OPT_VERIFY_INTERFACE_HEADER_SETS)
   if(CMAKE_VERSION VERSION_LESS "3.24")
     message(FATAL_ERROR "MAGIC_ENUM_OPT_VERIFY_INTERFACE_HEADER_SETS requires CMake >= 3.24")
   endif()
-  set_property(TARGET ${PROJECT_NAME} PROPERTY VERIFY_INTERFACE_HEADER_SETS ON)
+  if(NOT MAGIC_ENUM_USE_MODULES)
+    set_property(TARGET ${PROJECT_NAME} PROPERTY VERIFY_INTERFACE_HEADER_SETS ON)
+  endif()
 endif()
 
 if(MAGIC_ENUM_MODULE_WITH_FMT)
@@ -159,7 +162,7 @@ endif()
 
 function(magic_enum_make_module_library name)
   add_library(${name} STATIC)
-  set_target_properties(${name} PROPERTIES CXX_EXTENSIONS OFF)
+  set_target_properties(${name} PROPERTIES CXX_EXTENSIONS OFF CXX_SCAN_FOR_MODULES ON)
   target_sources(${name}
     PUBLIC
       FILE_SET CXX_MODULES

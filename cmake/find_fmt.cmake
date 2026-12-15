@@ -8,8 +8,9 @@ macro(fmt_provide_dependency method, depName)
         cpmaddpackage(
             NAME fmt
             GITHUB_REPOSITORY fmtlib/fmt
-            GIT_TAG 12.2.1
-            VERSION 12.2.1
+            GIT_TAG main
+            GIT_SHALLOW ON
+            VERSION 12.2.2
             OPTIONS FMT_INSTALL
         )
         set(${dep_name}_FOUND TRUE)
