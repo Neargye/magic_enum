@@ -20,8 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE  OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FIXME: Only to test what happens if already included by an other libray header!
-#define MAGIC_ENUM_TEST_INCLUDE_BEFORE_IMPORT
+// FIXME: Only to test what happens if already included by an other library header!
 #ifdef MAGIC_ENUM_TEST_INCLUDE_BEFORE_IMPORT
 #  include <magic_enum/magic_enum.hpp>
 #endif
@@ -34,9 +33,7 @@ import std;
 
 import magic_enum;
 
-namespace {
 enum class Color : int { RED = -10, BLUE = 0, GREEN = 10 };
-}
 
 int main() {
     for (const auto c : magic_enum::enum_values<Color>()) {
