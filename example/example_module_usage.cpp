@@ -26,13 +26,13 @@
 #  include <magic_enum/magic_enum.hpp>
 #endif
 
-import magic_enum;
-
 #ifdef MAGIC_ENUM_TEST_IMPORT_STD
 import std;
 #else
 #  include <iostream>
 #endif
+
+import magic_enum;
 
 namespace {
 enum class Color : int { RED = -10, BLUE = 0, GREEN = 10 };
