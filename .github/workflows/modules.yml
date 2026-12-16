@@ -198,7 +198,8 @@ jobs:
             -DCMAKE_CXX_EXTENSIONS=OFF \
             -DMAGIC_ENUM_USE_MODULES=ON \
             -DMAGIC_ENUM_MODULE_IMPORT_STD=${{ matrix.config.import_std }} \
-            "${toolchain_options[@]}"
+            -DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=${PWD}/cmake/find_fmt.cmake \
+            "${toolchain_options[@]}" --debug-find-pkg=fmt
         done
 
     - name: Reconfigure and check import std selection
@@ -216,6 +217,9 @@ jobs:
         targets=(magic_enum_module_tests)
         if [[ "$RUNNER_OS" == Windows ]]; then
           targets+=(magic_enum_verify_interface_header_sets)
+        fi
+        if [[ "${{ matrix.config.fmt }}" != "OFF" ]]; then
+          targets+=(fmt fmt-c fmt-module)
         fi
         for build_type in $BUILD_TYPES; do
           cmake --build "build-${build_type}" --target "${targets[@]}"
