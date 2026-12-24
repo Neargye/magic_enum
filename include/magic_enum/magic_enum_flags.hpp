@@ -147,10 +147,12 @@ template <typename E, typename String = string>
     return name;
   }
 
-  auto check_value = U{0};
+  if (!detail::is_flags_mask<D>(value)) {
+    return name;
+  }
+
   for (std::size_t i = 0; i < detail::count_v<D, S>; ++i) {
     if (const auto v = static_cast<U>(detail::values_v<D, S>[i]); (flag_value & v) != U{0}) {
-      check_value |= v;
       if (!name.empty()) {
         name.append(1, sep);
       }
@@ -159,9 +161,6 @@ template <typename E, typename String = string>
     }
   }
 
-  if (check_value != flag_value) {
-    name.clear(); // Invalid value or out of range.
-  }
   return name;
 }
 
