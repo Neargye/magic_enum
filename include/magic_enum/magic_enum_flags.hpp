@@ -83,7 +83,7 @@ constexpr bool is_flags_mask([[maybe_unused]] I value) noexcept {
     const auto flag_value = static_cast<V>(static_cast<U>(value));
     constexpr auto mask = values_ors<E>();
     constexpr bool named_zero = zero_index<E>() < count_v<E, enum_subtype::flags>;
-    return detail::in_underlying_range<E>(value) && (flag_value & static_cast<V>(~mask)) == V{0} && (flag_value != V{0} || named_zero);
+    return detail::in_underlying_range<E>(value) && (flag_value & mask) == flag_value && (flag_value != V{0} || named_zero);
   }
 }
 
