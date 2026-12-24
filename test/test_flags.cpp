@@ -284,6 +284,10 @@ TEST_CASE("flags name with a custom String") {
   constexpr auto truncated = enum_flags_name<Color, FixedString<4>>(Color::RED | Color::GREEN);
   static_assert(truncated == "RED|" && truncated.overflow);
 
+  // An unknown bit must not cause a partial write to a bounded String.
+  constexpr auto invalid = enum_flags_name<Color, FixedString<4>>(Color::GREEN | Color{8});
+  static_assert(invalid.empty() && !invalid.overflow);
+
   auto runtime = Color::GREEN;
   runtime |= Color::BLUE;
   CHECK(enum_flags_name<Color, Name>(runtime) == "GREEN|BLUE");
