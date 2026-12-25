@@ -346,7 +346,7 @@ Flags, bitwise operators, streams, formatting, switch, fuse, utility and contain
   auto name = magic_enum::enum_name(Color::RED); // "RED"
   ```
 
-  Use either the headers or the module in the whole program. Build and use an installed module with the same compiler, standard library and C++ standard. pkg-config provides only the header-only target.
+  Use either the headers or the module in the whole program. See [transitive includes and import order](doc/limitations.md#modules). Build and use an installed module with the same compiler, standard library and C++ standard. pkg-config provides only the header-only target.
 
   Optional settings:
   - `MAGIC_ENUM_MODULE_WITH_FMT=ON` enables `{fmt}` support. The `{fmt}` module is not supported. `MAGIC_ENUM_MODULE_FMT_TARGET` selects the `{fmt}` target, `fmt::fmt` by default, for example `fmt::fmt-header-only`, except on [GCC 16](doc/limitations.md#other-compiler-issues).

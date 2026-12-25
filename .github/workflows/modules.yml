@@ -34,11 +34,13 @@ jobs:
           # fmt names the {fmt} target linked by the module. GCC 16 cannot link fmt::fmt-header-only, see doc/limitations.md.
           - { os: "ubuntu-24.04", compiler: "clang-19", cmake: "4.5.1", standard: 20, stdlib: "libstdc++", import_std: "OFF", fmt: "fmt::fmt-header-only", build_types: "Release Debug" }
           - { os: "ubuntu-24.04", compiler: "clang-19", cmake: "4.5.1", standard: 23, stdlib: "libc++", import_std: "ON", fmt: "OFF", build_types: "Debug" }
+          - { os: "ubuntu-26.04", compiler: "clang-22", cmake: "4.5.1", standard: 23, stdlib: "libc++", import_std: "ON", fmt: "fmt::fmt", fmt_from_source: true, build_types: "Release" }
           - { os: "ubuntu-26.04", compiler: "gcc-16", cmake: "4.5.1", standard: 20, stdlib: "libstdc++", import_std: "OFF", fmt: "fmt::fmt", build_types: "Release" }
           - { os: "ubuntu-26.04", compiler: "gcc-16", cmake: "4.5.1", standard: 26, stdlib: "libstdc++", import_std: "ON", fmt: "OFF", build_types: "Release" }
           - { os: "macos-26", compiler: "clang-22", cmake: "4.5.1", standard: 23, stdlib: "libc++", import_std: "OFF", fmt: "fmt::fmt", build_types: "Release Debug" }
           - { os: "macos-26", compiler: "clang-22", cmake: "4.5.1", standard: 23, stdlib: "libc++", import_std: "ON", fmt: "OFF", build_types: "Release" }
           - { os: "windows-2025", compiler: "MSVC", cmake: "4.5.1", standard: 20, stdlib: "MSVC STL", import_std: "OFF", fmt: "OFF", build_types: "Release" }
+          - { os: "windows-2025", compiler: "MSVC", cmake: "4.5.1", standard: 20, stdlib: "MSVC STL", import_std: "OFF", fmt: "fmt::fmt-header-only", fmt_from_source: true, build_types: "Release" }
           - { os: "windows-2025", compiler: "MSVC", cmake: "4.5.1", standard: 23, stdlib: "MSVC STL", import_std: "ON", fmt: "OFF", build_types: "Release" }
           # CMake 4.4 covers the experimental import std path. With MSVC it does not link the import std objects.
           - { os: "ubuntu-24.04", compiler: "clang-19", cmake: "4.4.0", standard: 23, stdlib: "libc++", import_std: "ON", fmt: "OFF", build_types: "Debug" }
@@ -84,7 +86,7 @@ jobs:
         "${llvm_prefix}/bin/clang++" --version
 
     - name: Install fmt
-      if: ${{ matrix.config.fmt != 'OFF' }}
+      if: ${{ matrix.config.fmt != 'OFF' && !matrix.config.fmt_from_source }}
       run: |
         if [[ "$RUNNER_OS" == macOS ]]; then
           # The Homebrew bottle is built with Apple Clang and libc++.
@@ -133,6 +135,23 @@ jobs:
         cmake -E tar xf "$archive"
         echo "${RUNNER_TEMP}/${bin}" >> "$GITHUB_PATH"
 
+    - name: Build fmt with the module toolchain
+      if: matrix.config.fmt_from_source
+      working-directory: ${{ runner.temp }}
+      env:
+        FMT_COMMIT: 208219daff58f2a7438f6931cc2ddc358acf33ef # 12.2.1
+      run: |
+        git init -q fmt-src
+        git -C fmt-src fetch -q --depth 1 https://github.com/fmtlib/fmt.git "$FMT_COMMIT"
+        git -C fmt-src checkout -q FETCH_HEAD
+        if [[ "${{ matrix.config.stdlib }}" == "libc++" ]]; then
+          export CXXFLAGS=-stdlib=libc++
+        fi
+        cmake -S fmt-src -B fmt-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/fmt-install" -DFMT_TEST=OFF -DFMT_DOC=OFF -DFMT_INSTALL=ON
+        cmake --build fmt-build --target install
+        echo "FMT_PREFIX=${RUNNER_TEMP}/fmt-install" >> "$GITHUB_ENV"
+
     - name: Configure
       id: configure
       run: |
@@ -157,6 +176,13 @@ jobs:
             toolchain_options+=(-DCMAKE_EXPERIMENTAL_CXX_IMPORT_STD=f35a9ac6-8463-4d38-8eec-5d6008153e7d)
             if [[ "${{ matrix.config.compiler }}" == gcc-* ]]; then
               STDLIB_MODULES_JSON="$("$CXX" -print-file-name=libstdc++.modules.json)"
+            fi
+          fi
+          if [[ "$RUNNER_OS" == Linux && "${{ matrix.config.stdlib }}" == "libc++" ]]; then
+            # Resolve relative paths in libc++.modules.json from the versioned LLVM directory.
+            modules_json="/usr/lib/llvm-${CXX#clang++-}/lib/libc++.modules.json"
+            if [[ -f "$modules_json" ]]; then
+              STDLIB_MODULES_JSON="$modules_json"
             fi
           fi
           if [[ -n "${STDLIB_MODULES_JSON:-}" ]]; then

@@ -140,6 +140,12 @@ static_assert(magic_enum::enum_name(ShapeKind::Box) == magic_enum::enum_name(Sha
 
 * Unnamed enum values are reflected, but `enum_type_name` fails without a typedef name or customization. See [type names](reference.md#enum_type_name).
 
+## Modules
+
+* If a dependency includes `magic_enum.hpp` in a public header, use the header-only target throughout the program. Mixing magic_enum headers and `import magic_enum` is unsupported, even when the include is indirect.
+
+* Include third-party headers such as `<fmt/format.h>` before `import magic_enum` and `import std`. Some compilers reject standard library declarations pulled in by headers after an import.
+
 ## NVCC & NVC++
 
 * Enums declared inside functions, including lambdas and local classes, are not supported.
