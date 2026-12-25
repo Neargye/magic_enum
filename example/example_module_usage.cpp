@@ -20,29 +20,41 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE  OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+// FIXME: Only to test what happens if already included by an other library header!
+#ifdef MAGIC_ENUM_TEST_INCLUDE_BEFORE_IMPORT
+#  include <magic_enum/magic_enum.hpp>
+#endif
+
 #ifdef MAGIC_ENUM_TEST_IMPORT_STD
 import std;
 #else
-#  include <iostream>
+#  include <print>
 #endif
 
 import magic_enum;
+
+#if __has_include("fmt/core.h")
+#  include "fmt/core.h"
+using fmt::println;
+#else
+using std::println;
+#endif
 
 enum class Color : int { RED = -10, BLUE = 0, GREEN = 10 };
 
 int main() {
     for (const auto c : magic_enum::enum_values<Color>()) {
-        std::cout << magic_enum::enum_name(c) << '\n';
+        println("{}", magic_enum::enum_name(c));
     }
 
     constexpr auto result = magic_enum::enum_integer(Color::RED) + magic_enum::enum_integer(Color::GREEN);
     if (result == magic_enum::enum_integer(Color::BLUE)) {
-        std::cout << "RED + GREEN == BLUE\n";
+        println("{}", "RED + GREEN == BLUE");
     }
 
-    using magic_enum::iostream_operators::operator<<;
+    // XXX using magic_enum::iostream_operators::operator<<;
     constexpr auto c = Color::GREEN;
-    std::cout << "Color: " << Color::RED << " " << c << '\n';
+    println("Color: {} {}" , Color::RED, c);
 
     return 0;
 }
