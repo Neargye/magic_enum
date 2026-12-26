@@ -1293,11 +1293,14 @@ class set {
 
   constexpr set() noexcept = default;
 
-  template <typename InputIt, typename = std::void_t<
-      decltype(*std::declval<InputIt&>()),
+  // Delay lookup until all insert overloads are declared.
+  template <typename InputIt, typename S = set, typename = std::void_t<
+      decltype(std::declval<S&>().insert(*std::declval<InputIt&>())),
       decltype(++std::declval<InputIt&>()),
-      decltype(std::declval<InputIt&>() != std::declval<InputIt&>())>>
-  constexpr set(InputIt first, InputIt last) { insert(first, last); }
+      decltype(std::declval<InputIt&>() != std::declval<InputIt&>() ? true : false)>>
+  constexpr set(InputIt first, InputIt last) {
+    insert(std::move_if_noexcept(first), std::move_if_noexcept(last));
+  }
 
   constexpr set(std::initializer_list<E> ilist) { insert(ilist); }
 
