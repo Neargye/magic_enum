@@ -1293,8 +1293,9 @@ class set {
 
   constexpr set() noexcept = default;
 
-  template <typename InputIt, typename = decltype(++std::declval<InputIt&>()), std::enable_if_t<std::is_convertible_v<decltype(*std::declval<InputIt&>()), E>, int> = 0>
-  constexpr set(InputIt first, InputIt last) { insert(std::move(first), std::move(last)); }
+  template <typename InputIt, typename = std::void_t<decltype(++std::declval<InputIt&>()), decltype(std::declval<InputIt&>() != std::declval<InputIt&>())>,
+            std::enable_if_t<!std::is_enum_v<InputIt> && std::is_convertible_v<decltype(*std::declval<InputIt&>()), E>, int> = 0>
+  constexpr set(InputIt first, InputIt last) { insert<InputIt&>(first, last); }
 
   constexpr set(std::initializer_list<E> ilist) { insert(ilist); }
 
@@ -1365,7 +1366,7 @@ class set {
 
   template <typename InputIt>
   constexpr void insert(InputIt first, InputIt last) {
-    for (; first != last; ++first) {
+    for (; first != last; static_cast<void>(++first)) {
       insert(*first);
     }
   }

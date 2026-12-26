@@ -24,6 +24,7 @@
 #include <iostream>
 #include <iterator>
 #include <limits>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -1517,6 +1518,10 @@ TEST_CASE("bitset custom index keeps its contract") {
   REQUIRE(std::vector<Color>(reversed.begin(), reversed.end()) == std::vector<Color>{Color::BLUE, Color::RED});
 }
 
+enum class SteppedColor { RED, GREEN, BLUE };
+constexpr SteppedColor& operator++(SteppedColor& c) { return c = static_cast<SteppedColor>(static_cast<int>(c) + 1); }
+constexpr SteppedColor operator*(SteppedColor c) { return c; }
+
 TEST_CASE("containers_set accepts input iterators with void postfix increment") {
   struct Input {
     using value_type [[maybe_unused]] = Color;
@@ -1524,7 +1529,7 @@ TEST_CASE("containers_set accepts input iterators with void postfix increment") 
 
     const Color* p;
     constexpr Color operator*() const { return *p; }
-    constexpr Input& operator++() { ++p; return *this; }
+    [[nodiscard]] constexpr Input& operator++() { ++p; return *this; }
     constexpr void operator++(int) { ++p; }
     constexpr bool operator==(Input other) const { return p == other.p; }
     constexpr bool operator!=(Input other) const { return p != other.p; }
@@ -1538,15 +1543,22 @@ TEST_CASE("containers_set accepts input iterators with void postfix increment") 
   REQUIRE(colors == ColorSet{Color::RED, Color::GREEN});
   REQUIRE(ColorSet(Input{values}, Input{values + 3}) == colors);
 
-  struct BadValue : Input { int operator*() const; };
-  static_assert(!std::is_constructible_v<ColorSet, BadValue, BadValue>);
-
-  struct MoveOnly : Input {
-    explicit MoveOnly(const Color* ptr) : Input{ptr} {}
-    MoveOnly(MoveOnly&&) = default;
+  struct NoCompare {
+    Color operator*() const;
+    NoCompare& operator++();
   };
-  REQUIRE(ColorSet(MoveOnly{values}, MoveOnly{values + 3}) == colors);
-  static_assert(ColorSet(Input{values}, Input{values + 3}).size() == 2);
+  static_assert(!std::is_constructible_v<ColorSet, NoCompare, NoCompare>);
+  static_assert(!std::is_constructible_v<ColorSet, std::vector<int>::iterator, std::vector<int>::iterator>);
+  static_assert(!std::is_constructible_v<ColorSet, std::optional<Color>, std::optional<Color>>);
+  // Two keys are not a range, even when the enum has iterator-like operators.
+  static_assert(!std::is_constructible_v<magic_enum::containers::set<SteppedColor>, SteppedColor, SteppedColor>);
+
+  // The constructor must not copy or move the iterators again.
+  struct Pinned : Input {
+    explicit constexpr Pinned(const Color* ptr) : Input{ptr} {}
+    Pinned(const Pinned&) = delete;
+  };
+  static_assert(ColorSet(Pinned{values}, Pinned{values + 3}).size() == 2);
 }
 
 TEST_CASE("containers_set") {
