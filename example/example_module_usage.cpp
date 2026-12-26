@@ -36,26 +36,26 @@ import magic_enum;
 
 #if __has_include("fmt/core.h")
 #  include "fmt/core.h"
-using fmt::println;
+using fmt::print;
 #else
-using std::println;
+using std::print;
 #endif
 
 enum class Color : int { RED = -10, BLUE = 0, GREEN = 10 };
 
 int main() {
     for (const auto c : magic_enum::enum_values<Color>()) {
-        println("{}", magic_enum::enum_name(c));
+        print("{}\n", magic_enum::enum_name(c));
     }
 
     constexpr auto result = magic_enum::enum_integer(Color::RED) + magic_enum::enum_integer(Color::GREEN);
     if (result == magic_enum::enum_integer(Color::BLUE)) {
-        println("{}", "RED + GREEN == BLUE");
+        print("{}\n", "RED + GREEN == BLUE");
     }
 
     // XXX using magic_enum::iostream_operators::operator<<;
     constexpr auto c = Color::GREEN;
-    println("Color: {} {}" , Color::RED, c);
+    print("Color: {} {}\n" , Color::RED, c);
 
     return 0;
 }
