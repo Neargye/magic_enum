@@ -1553,6 +1553,7 @@ TEST_CASE("containers_set accepts input iterators with void postfix increment") 
   static_assert(!std::is_constructible_v<ColorSet, std::optional<Color>, std::optional<Color>>);
   // Two keys are not a range, even when the enum has iterator-like operators.
   static_assert(!std::is_constructible_v<magic_enum::containers::set<SteppedColor>, SteppedColor, SteppedColor>);
+  static_assert(!std::is_constructible_v<magic_enum::containers::set<const SteppedColor>, SteppedColor, SteppedColor>);
   // An enum can still be an iterator over another enum.
   static_assert(ColorSet(ColorCursor::FIRST, ColorCursor::END).size() == 2);
 
