@@ -1523,16 +1523,16 @@ TEST_CASE("containers_set accepts input iterators with void postfix increment") 
     using difference_type [[maybe_unused]] = std::ptrdiff_t;
 
     const Color* p;
-    Color operator*() const { return *p; }
-    Input& operator++() { ++p; return *this; }
-    void operator++(int) { ++p; }
-    bool operator==(Input other) const { return p == other.p; }
-    bool operator!=(Input other) const { return p != other.p; }
+    constexpr Color operator*() const { return *p; }
+    constexpr Input& operator++() { ++p; return *this; }
+    constexpr void operator++(int) { ++p; }
+    constexpr bool operator==(Input other) const { return p == other.p; }
+    constexpr bool operator!=(Input other) const { return p != other.p; }
   };
 #if defined(__cpp_lib_concepts) && __cpp_lib_concepts >= 202002L
   static_assert(std::input_iterator<Input>);
 #endif
-  const Color values[] = {Color::RED, Color::GREEN, Color::RED};
+  constexpr Color values[] = {Color::RED, Color::GREEN, Color::RED};
   ColorSet colors;
   colors.insert(Input{values}, Input{values + 3});
   REQUIRE(colors == ColorSet{Color::RED, Color::GREEN});
@@ -1548,6 +1548,13 @@ TEST_CASE("containers_set accepts input iterators with void postfix increment") 
     MoveOnly(MoveOnly&&) = default;
   };
   REQUIRE(ColorSet(MoveOnly{values}, MoveOnly{values + 3}) == colors);
+
+  struct RuntimeMove : Input {
+    explicit constexpr RuntimeMove(const Color* ptr) : Input{ptr} {}
+    constexpr RuntimeMove(const RuntimeMove&) = default;
+    RuntimeMove(RuntimeMove&& other) noexcept : Input{other.p} {}
+  };
+  static_assert(ColorSet(RuntimeMove{values}, RuntimeMove{values + 3}).size() == 2);
 }
 
 TEST_CASE("containers_set") {

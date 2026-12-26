@@ -1299,7 +1299,7 @@ class set {
       decltype(++std::declval<InputIt&>()),
       decltype(std::declval<InputIt&>() != std::declval<InputIt&>() ? true : false)>>
   constexpr set(InputIt first, InputIt last) {
-    insert(std::move_if_noexcept(first), std::move_if_noexcept(last));
+    insert_range(first, last);
   }
 
   constexpr set(std::initializer_list<E> ilist) { insert(ilist); }
@@ -1371,10 +1371,7 @@ class set {
 
   template <typename InputIt>
   constexpr void insert(InputIt first, InputIt last) {
-    while (first != last) {
-      insert(*first);
-      ++first;
-    }
+    insert_range(first, last);
   }
 
   constexpr void insert(std::initializer_list<value_type> ilist) { insert(ilist.begin(), ilist.end()); }
@@ -1537,6 +1534,14 @@ class set {
   }
 
  private:
+  template <typename InputIt>
+  constexpr void insert_range(InputIt& first, InputIt& last) {
+    while (first != last) {
+      insert(*first);
+      ++first;
+    }
+  }
+
   container_type a;
   std::size_t s = 0;
 };
