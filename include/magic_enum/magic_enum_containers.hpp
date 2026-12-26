@@ -1538,7 +1538,7 @@ class set {
   constexpr void insert_range(InputIt& first, InputIt& last) {
     while (first != last) {
       insert(*first);
-      ++first;
+      static_cast<void>(++first);
     }
   }
 
