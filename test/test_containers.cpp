@@ -24,6 +24,7 @@
 #include <iostream>
 #include <iterator>
 #include <limits>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -1515,6 +1516,53 @@ TEST_CASE("bitset custom index keeps its contract") {
   const magic_enum::containers::bitset<Color, ReverseIteratorIndex> reversed{Color::RED, Color::BLUE};
   REQUIRE(reversed.size() == 3);
   REQUIRE(std::vector<Color>(reversed.begin(), reversed.end()) == std::vector<Color>{Color::BLUE, Color::RED});
+}
+
+enum class SteppedColor { RED, GREEN, BLUE };
+constexpr SteppedColor& operator++(SteppedColor& c) { return c = static_cast<SteppedColor>(static_cast<int>(c) + 1); }
+constexpr SteppedColor operator*(SteppedColor c) { return c; }
+
+enum class ColorCursor { FIRST, SECOND, END };
+constexpr ColorCursor& operator++(ColorCursor& c) { return c = static_cast<ColorCursor>(static_cast<int>(c) + 1); }
+constexpr Color operator*(ColorCursor c) { return c == ColorCursor::FIRST ? Color::RED : Color::GREEN; }
+
+TEST_CASE("containers_set accepts input iterators with void postfix increment") {
+  struct Input {
+    using value_type [[maybe_unused]] = Color;
+    using difference_type [[maybe_unused]] = std::ptrdiff_t;
+
+    const Color* p;
+    constexpr Color operator*() const { return *p; }
+    [[nodiscard]] constexpr Input& operator++() { ++p; return *this; }
+    constexpr void operator++(int) { ++p; }
+    constexpr bool operator==(Input other) const { return p == other.p; }
+    constexpr bool operator!=(Input other) const { return p != other.p; }
+  };
+#if defined(__cpp_lib_concepts) && __cpp_lib_concepts >= 202002L
+  static_assert(std::input_iterator<Input>);
+#endif
+  constexpr Color values[] = {Color::RED, Color::GREEN, Color::RED};
+  ColorSet colors;
+  colors.insert(Input{values}, Input{values + 3});
+  REQUIRE(colors == ColorSet{Color::RED, Color::GREEN});
+  REQUIRE(ColorSet(Input{values}, Input{values + 3}) == colors);
+
+  struct BadCompare : Input { void operator!=(const BadCompare&) const; };
+  static_assert(!std::is_constructible_v<ColorSet, BadCompare, BadCompare>);
+  static_assert(!std::is_constructible_v<ColorSet, std::vector<int>::iterator, std::vector<int>::iterator>);
+  static_assert(!std::is_constructible_v<ColorSet, std::optional<Color>, std::optional<Color>>);
+  // Two keys are not a range, even when the enum has iterator-like operators.
+  static_assert(!std::is_constructible_v<magic_enum::containers::set<SteppedColor>, SteppedColor, SteppedColor>);
+  static_assert(!std::is_constructible_v<magic_enum::containers::set<const SteppedColor>, SteppedColor, SteppedColor>);
+  // An enum can still be an iterator over another enum.
+  static_assert(ColorSet(ColorCursor::FIRST, ColorCursor::END).size() == 2);
+
+  // The constructor must not copy or move the iterators again.
+  struct Pinned : Input {
+    explicit constexpr Pinned(const Color* ptr) : Input{ptr} {}
+    Pinned(const Pinned&) = delete;
+  };
+  static_assert(ColorSet(Pinned{values}, Pinned{values + 3}).size() == 2);
 }
 
 TEST_CASE("containers_set") {

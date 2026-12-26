@@ -1293,8 +1293,9 @@ class set {
 
   constexpr set() noexcept = default;
 
-  template <typename InputIt, typename = typename std::iterator_traits<InputIt>::iterator_category>
-  constexpr set(InputIt first, InputIt last) { insert(first, last); }
+  template <typename InputIt, typename = std::void_t<decltype(++std::declval<InputIt&>()), decltype(std::declval<InputIt&>() != std::declval<InputIt&>() ? true : false)>,
+            std::enable_if_t<!std::is_same_v<InputIt, std::remove_cv_t<E>> && std::is_convertible_v<decltype(*std::declval<InputIt&>()), E>, int> = 0>
+  constexpr set(InputIt first, InputIt last) { insert<InputIt&>(first, last); }
 
   constexpr set(std::initializer_list<E> ilist) { insert(ilist); }
 
@@ -1365,8 +1366,8 @@ class set {
 
   template <typename InputIt>
   constexpr void insert(InputIt first, InputIt last) {
-    while (first != last) {
-      insert(*first++);
+    for (; first != last; static_cast<void>(++first)) {
+      insert(*first);
     }
   }
 
