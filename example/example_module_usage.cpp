@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 // FIXME: Only to test what happens if already included by an other library header!
+#define MAGIC_ENUM_TEST_INCLUDE_BEFORE_IMPORT
 #ifdef MAGIC_ENUM_TEST_INCLUDE_BEFORE_IMPORT
 #  include <magic_enum/magic_enum.hpp>
 #endif
