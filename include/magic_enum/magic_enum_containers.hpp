@@ -1366,7 +1366,8 @@ class set {
   template <typename InputIt>
   constexpr void insert(InputIt first, InputIt last) {
     while (first != last) {
-      insert(*first++);
+      insert(*first);
+      ++first;
     }
   }
 

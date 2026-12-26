@@ -1517,6 +1517,27 @@ TEST_CASE("bitset custom index keeps its contract") {
   REQUIRE(std::vector<Color>(reversed.begin(), reversed.end()) == std::vector<Color>{Color::BLUE, Color::RED});
 }
 
+TEST_CASE("containers_set accepts input iterators with void postfix increment") {
+  struct Input {
+    using value_type [[maybe_unused]] = Color;
+    using difference_type [[maybe_unused]] = std::ptrdiff_t;
+
+    const Color* p;
+    Color operator*() const { return *p; }
+    Input& operator++() { ++p; return *this; }
+    void operator++(int) { ++p; }
+    bool operator==(Input other) const { return p == other.p; }
+    bool operator!=(Input other) const { return p != other.p; }
+  };
+#if defined(__cpp_lib_concepts) && __cpp_lib_concepts >= 202002L
+  static_assert(std::input_iterator<Input>);
+#endif
+  const Color values[] = {Color::RED, Color::GREEN, Color::RED};
+  magic_enum::containers::set<Color> colors;
+  colors.insert(Input{values}, Input{values + 3});
+  REQUIRE(colors == magic_enum::containers::set<Color>{Color::RED, Color::GREEN});
+}
+
 TEST_CASE("containers_set") {
 
   using namespace magic_enum::bitwise_operators;
