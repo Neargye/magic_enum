@@ -1293,14 +1293,8 @@ class set {
 
   constexpr set() noexcept = default;
 
-  // Delay lookup until all insert overloads are declared.
-  template <typename InputIt, typename S = set, typename = std::void_t<
-      decltype(std::declval<S&>().insert(*std::declval<InputIt&>())),
-      decltype(++std::declval<InputIt&>()),
-      decltype(std::declval<InputIt&>() != std::declval<InputIt&>() ? true : false)>>
-  constexpr set(InputIt first, InputIt last) {
-    insert_range(first, last);
-  }
+  template <typename InputIt, typename = decltype(++std::declval<InputIt&>()), std::enable_if_t<std::is_convertible_v<decltype(*std::declval<InputIt&>()), E>, int> = 0>
+  constexpr set(InputIt first, InputIt last) { insert(std::move(first), std::move(last)); }
 
   constexpr set(std::initializer_list<E> ilist) { insert(ilist); }
 
@@ -1371,7 +1365,9 @@ class set {
 
   template <typename InputIt>
   constexpr void insert(InputIt first, InputIt last) {
-    insert_range(first, last);
+    for (; first != last; ++first) {
+      insert(*first);
+    }
   }
 
   constexpr void insert(std::initializer_list<value_type> ilist) { insert(ilist.begin(), ilist.end()); }
@@ -1534,14 +1530,6 @@ class set {
   }
 
  private:
-  template <typename InputIt>
-  constexpr void insert_range(InputIt& first, InputIt& last) {
-    while (first != last) {
-      insert(*first);
-      static_cast<void>(++first);
-    }
-  }
-
   container_type a;
   std::size_t s = 0;
 };

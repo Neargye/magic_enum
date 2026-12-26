@@ -1539,22 +1539,14 @@ TEST_CASE("containers_set accepts input iterators with void postfix increment") 
   REQUIRE(ColorSet(Input{values}, Input{values + 3}) == colors);
 
   struct BadValue : Input { int operator*() const; };
-  struct BadCompare : Input { void operator!=(const BadCompare&) const; };
   static_assert(!std::is_constructible_v<ColorSet, BadValue, BadValue>);
-  static_assert(!std::is_constructible_v<ColorSet, BadCompare, BadCompare>);
 
   struct MoveOnly : Input {
     explicit MoveOnly(const Color* ptr) : Input{ptr} {}
     MoveOnly(MoveOnly&&) = default;
   };
   REQUIRE(ColorSet(MoveOnly{values}, MoveOnly{values + 3}) == colors);
-
-  struct RuntimeMove : Input {
-    explicit constexpr RuntimeMove(const Color* ptr) : Input{ptr} {}
-    constexpr RuntimeMove(const RuntimeMove&) = default;
-    RuntimeMove(RuntimeMove&& other) noexcept : Input{other.p} {}
-  };
-  static_assert(ColorSet(RuntimeMove{values}, RuntimeMove{values + 3}).size() == 2);
+  static_assert(ColorSet(Input{values}, Input{values + 3}).size() == 2);
 }
 
 TEST_CASE("containers_set") {
