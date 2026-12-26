@@ -1522,6 +1522,10 @@ enum class SteppedColor { RED, GREEN, BLUE };
 constexpr SteppedColor& operator++(SteppedColor& c) { return c = static_cast<SteppedColor>(static_cast<int>(c) + 1); }
 constexpr SteppedColor operator*(SteppedColor c) { return c; }
 
+enum class ColorCursor { FIRST, SECOND, END };
+constexpr ColorCursor& operator++(ColorCursor& c) { return c = static_cast<ColorCursor>(static_cast<int>(c) + 1); }
+constexpr Color operator*(ColorCursor c) { return c == ColorCursor::FIRST ? Color::RED : Color::GREEN; }
+
 TEST_CASE("containers_set accepts input iterators with void postfix increment") {
   struct Input {
     using value_type [[maybe_unused]] = Color;
@@ -1543,15 +1547,14 @@ TEST_CASE("containers_set accepts input iterators with void postfix increment") 
   REQUIRE(colors == ColorSet{Color::RED, Color::GREEN});
   REQUIRE(ColorSet(Input{values}, Input{values + 3}) == colors);
 
-  struct NoCompare {
-    Color operator*() const;
-    NoCompare& operator++();
-  };
-  static_assert(!std::is_constructible_v<ColorSet, NoCompare, NoCompare>);
+  struct BadCompare : Input { void operator!=(const BadCompare&) const; };
+  static_assert(!std::is_constructible_v<ColorSet, BadCompare, BadCompare>);
   static_assert(!std::is_constructible_v<ColorSet, std::vector<int>::iterator, std::vector<int>::iterator>);
   static_assert(!std::is_constructible_v<ColorSet, std::optional<Color>, std::optional<Color>>);
   // Two keys are not a range, even when the enum has iterator-like operators.
   static_assert(!std::is_constructible_v<magic_enum::containers::set<SteppedColor>, SteppedColor, SteppedColor>);
+  // An enum can still be an iterator over another enum.
+  static_assert(ColorSet(ColorCursor::FIRST, ColorCursor::END).size() == 2);
 
   // The constructor must not copy or move the iterators again.
   struct Pinned : Input {
