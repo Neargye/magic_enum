@@ -1533,9 +1533,10 @@ TEST_CASE("containers_set accepts input iterators with void postfix increment") 
   static_assert(std::input_iterator<Input>);
 #endif
   const Color values[] = {Color::RED, Color::GREEN, Color::RED};
-  magic_enum::containers::set<Color> colors;
+  ColorSet colors;
   colors.insert(Input{values}, Input{values + 3});
-  REQUIRE(colors == magic_enum::containers::set<Color>{Color::RED, Color::GREEN});
+  REQUIRE(colors == ColorSet{Color::RED, Color::GREEN});
+  REQUIRE(ColorSet(Input{values}, Input{values + 3}) == colors);
 }
 
 TEST_CASE("containers_set") {

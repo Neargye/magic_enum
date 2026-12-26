@@ -1293,7 +1293,10 @@ class set {
 
   constexpr set() noexcept = default;
 
-  template <typename InputIt, typename = typename std::iterator_traits<InputIt>::iterator_category>
+  template <typename InputIt, typename = std::void_t<
+      decltype(*std::declval<InputIt&>()),
+      decltype(++std::declval<InputIt&>()),
+      decltype(std::declval<InputIt&>() != std::declval<InputIt&>())>>
   constexpr set(InputIt first, InputIt last) { insert(first, last); }
 
   constexpr set(std::initializer_list<E> ilist) { insert(ilist); }
