@@ -649,9 +649,9 @@ struct array {
     }
   }
 
-  constexpr void swap(array& other) noexcept(std::is_nothrow_move_constructible_v<V> && std::is_nothrow_move_assignable_v<V>) {
+  constexpr void swap(array& other) noexcept(nothrow_swap) {
     for (std::size_t i = 0; i < a.size(); ++i) {
-      if constexpr (std::is_move_constructible_v<V> && std::is_move_assignable_v<V>) {
+      if constexpr (swap_by_move) {
         auto v = std::move(other.a[i]);
         other.a[i] = std::move(a[i]);
         a[i] = std::move(v);
@@ -660,6 +660,11 @@ struct array {
         swap(a[i], other.a[i]);
       }
     }
+  }
+
+  template <typename T = V, std::enable_if_t<std::is_swappable_v<T>, int> = 0>
+  friend constexpr void swap(array& lhs, array& rhs) noexcept(noexcept(lhs.swap(rhs))) {
+    lhs.swap(rhs);
   }
 
   [[nodiscard]] friend constexpr bool operator==(const array& a1, const array& a2) { return detail::equal(a1, a2); }
@@ -677,6 +682,9 @@ struct array {
   container_type a;
 
  private:
+  static constexpr bool swap_by_move = std::is_move_constructible_v<V> && std::is_move_assignable_v<V>;
+  static constexpr bool nothrow_swap = swap_by_move ? std::is_nothrow_move_constructible_v<V> && std::is_nothrow_move_assignable_v<V> : std::is_nothrow_swappable_v<V>;
+
   constexpr std::size_t checked_index(E pos) const {
     if (auto index = index_type::at(pos); index && *index < a.size()) {
       return *index;

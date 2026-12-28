@@ -269,6 +269,7 @@ struct NoexceptSwapThrowingMove {
 using ThrowingMoveArray = magic_enum::containers::array<Color, NoexceptSwapThrowingMove>;
 static_assert(std::is_nothrow_swappable_v<NoexceptSwapThrowingMove>);
 static_assert(!noexcept(std::declval<ThrowingMoveArray&>().swap(std::declval<ThrowingMoveArray&>())));
+static_assert(!std::is_nothrow_swappable_v<ThrowingMoveArray>);
 static_assert([] {
   magic_enum::containers::array<Color, int> lhs{{1, 2, 3}};
   magic_enum::containers::array<Color, int> rhs{{4, 5, 6}};
@@ -289,11 +290,16 @@ struct ImmovableElement {
   }
 };
 
+using ImmovableArray = magic_enum::containers::array<Color, ImmovableElement>;
+static_assert(std::is_nothrow_swappable_v<ImmovableArray>);
+static_assert(!std::is_swappable_v<magic_enum::containers::array<Color, const int>>);
 static_assert([] {
-  magic_enum::containers::array<Color, ImmovableElement> lhs{}, rhs{};
+  ImmovableArray lhs{}, rhs{};
   lhs.front().value = 1;
   rhs.back().value = 2;
-  lhs.swap(rhs);
+  static_assert(noexcept(lhs.swap(rhs)));
+  using std::swap;
+  swap(lhs, rhs);
   return lhs.front().value == 0 && rhs.front().value == 1 && lhs.back().value == 2 && rhs.back().value == 0;
 }());
 
