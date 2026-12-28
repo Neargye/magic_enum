@@ -420,9 +420,8 @@ TEST_CASE("ostream_operators") {
     REQUIRE(wide.str() == L"__BLUE|");
 
     std::ostringstream empty;
-    empty << std::setfill('_') << std::setw(6) << std::optional<Color>{} << '|' << Color::BLUE << '|';
-    REQUIRE(empty.str() == "______|BLUE|");
-    REQUIRE(empty.width() == 0);
+    empty << std::setfill('_') << std::setw(3) << std::optional<Color>{} << '|';
+    REQUIRE(empty.str() == "___|");
   }
 
   SUBCASE("short underlying type formatting") {

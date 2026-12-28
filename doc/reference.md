@@ -930,7 +930,7 @@ basic_ostream<Char, Traits>& operator<<(basic_ostream<Char, Traits>& os, optiona
 
 * Defined in header `<magic_enum/magic_enum_iostream.hpp>`
 
-* Writes the name, flag names joined by `|`, or the integer for an unnamed value. An empty `optional<E>` writes nothing.
+* Writes the name, flag names joined by `|`, or the integer for an unnamed value. An empty `optional<E>` is formatted as an empty string.
 
 * `iostream_operators` contains both `ostream_operators` and `istream_operators`.
 
