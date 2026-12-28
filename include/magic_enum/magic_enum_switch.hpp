@@ -71,15 +71,27 @@ using invoke_result_t = typename invoke_result<F, V>::type;
 template <typename...>
 struct type_list {};
 
+struct no_common_type {};
+
+template <typename T, typename = void>
+struct common_type_result {
+  using type = no_common_type;
+};
+
+template <typename T>
+struct common_type_result<T, std::void_t<typename T::type>> {
+  using type = typename T::type;
+};
+
 template <typename... Ts>
-struct common_type : std::common_type<Ts...> {};
+struct common_type : common_type_result<std::common_type<Ts...>> {};
 
 // Chunk the left fold to limit template depth without reordering common_type specializations.
 template <typename T0, typename T1, typename T2, typename T3, typename T4, typename T5, typename T6, typename T7,
           typename T8, typename T9, typename T10, typename T11, typename T12, typename T13, typename T14, typename T15,
           typename Next, typename... Ts>
 struct common_type<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, Next, Ts...>
-    : common_type<typename std::common_type<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15>::type, Next, Ts...> {};
+    : common_type<typename common_type_result<std::common_type<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15>>::type, Next, Ts...> {};
 
 template <typename E, enum_subtype S, typename F, std::size_t... J>
 constexpr auto common_invocable(std::index_sequence<J...>) noexcept {
@@ -89,7 +101,7 @@ constexpr auto common_invocable(std::index_sequence<J...>) noexcept {
     using R = invoke_result_t<F, enum_constant<values_v<E, S>[0]>>;
     // Preserve user specializations of common_type<R, R> when skipping the fold.
     if constexpr (std::is_same_v<type_list<R, invoke_result_t<F, enum_constant<values_v<E, S>[J]>>...>, type_list<invoke_result_t<F, enum_constant<values_v<E, S>[J]>>..., R>>) {
-      if constexpr (std::is_same_v<typename std::common_type<R, R>::type, std::decay_t<R>>) {
+      if constexpr (std::is_same_v<typename common_type_result<std::common_type<R, R>>::type, std::decay_t<R>>) {
         return identity<std::decay_t<R>>{};
       } else {
         return common_type<invoke_result_t<F, enum_constant<values_v<E, S>[J]>>...>{};
@@ -102,27 +114,33 @@ constexpr auto common_invocable(std::index_sequence<J...>) noexcept {
 
 template <typename E, enum_subtype S, typename Result, typename F, bool HasResult>
 constexpr auto result_type() noexcept {
-  constexpr auto seq = std::make_index_sequence<count_v<E, S>>{};
-  using R = std::decay_t<typename decltype(common_invocable<E, S, F>(seq))::type>;
-  using D = std::decay_t<Result>;
-  if constexpr (std::is_same_v<Result, default_result_type>) {
-    if constexpr (std::is_same_v<R, nonesuch>) {
-      return identity<void>{};
-    } else {
-      return identity<R>{};
-    }
+  if constexpr (std::is_void_v<Result>) {
+    return identity<void>{};
   } else {
-    if constexpr (count_v<E, S> == 0) {
-      // An empty enum has no cases, so only Result determines the result type.
-      return identity<D>{};
-    } else if constexpr (HasResult && std::is_same_v<R, nonesuch> && std::is_convertible_v<Result, D>) {
-      return identity<D>{};
-    } else if constexpr (std::is_convertible_v<R, D> && (!HasResult || std::is_convertible_v<Result, D>)) {
-      return identity<D>{};
-    } else if constexpr (std::is_convertible_v<Result, R>) {
-      return identity<R>{};
+    constexpr auto seq = std::make_index_sequence<count_v<E, S>>{};
+    using R = std::decay_t<typename decltype(common_invocable<E, S, F>(seq))::type>;
+    using D = std::decay_t<Result>;
+    if constexpr (std::is_same_v<Result, default_result_type>) {
+      if constexpr (std::is_same_v<R, nonesuch>) {
+        return identity<void>{};
+      } else if constexpr (std::is_same_v<R, no_common_type>) {
+        return identity<nonesuch>{};
+      } else {
+        return identity<R>{};
+      }
     } else {
-      return identity<nonesuch>{};
+      if constexpr (count_v<E, S> == 0) {
+        // An empty enum has no cases, so only Result determines the result type.
+        return identity<D>{};
+      } else if constexpr (((HasResult && std::is_same_v<R, nonesuch>) || std::is_same_v<R, no_common_type>) && (!HasResult || std::is_convertible_v<Result, D>)) {
+        return identity<D>{};
+      } else if constexpr (std::is_convertible_v<R, D> && (!HasResult || std::is_convertible_v<Result, D>)) {
+        return identity<D>{};
+      } else if constexpr (std::is_convertible_v<Result, R>) {
+        return identity<R>{};
+      } else {
+        return identity<nonesuch>{};
+      }
     }
   }
 }

@@ -686,3 +686,37 @@ TEST_CASE("flags enum_switch") {
 }
 
 } // namespace flags_test
+
+TEST_CASE("enum_switch explicit void and heterogeneous return types") {
+  SUBCASE("enum_switch<void> discards non-void callback results") {
+    int called = 0;
+    enum_switch<void>([&called](auto val) {
+      ++called;
+      return enum_integer(val());
+    }, Color::RED);
+    REQUIRE(called == 1);
+
+    enum_switch<void>([&called](auto val) {
+      ++called;
+      if constexpr (val() == Color::RED) {
+        return 42;
+      } else {
+        return std::string_view{"other"};
+      }
+    }, Color::GREEN);
+    REQUIRE(called == 2);
+  }
+
+  SUBCASE("explicit Result falls back when branches return unrelated types") {
+    const auto switcher = [](auto val) {
+      if constexpr (val() == Color::RED) {
+        return 42;
+      } else {
+        return std::string_view{"other"};
+      }
+    };
+    REQUIRE(enum_switch<int>(switcher, Color::RED) == 42);
+    REQUIRE(enum_switch<int>(switcher, Color::GREEN) == 0);
+    REQUIRE(enum_switch<int>(switcher, Color::GREEN, -1) == -1);
+  }
+}
