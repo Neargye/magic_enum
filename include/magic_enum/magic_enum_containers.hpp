@@ -649,8 +649,7 @@ struct array {
     }
   }
 
-  constexpr void swap(array& other) noexcept(swap_by_move ? std::is_nothrow_move_constructible_v<V> && std::is_nothrow_move_assignable_v<V>
-                                                        : std::is_nothrow_swappable_v<V>) {
+  constexpr void swap(array& other) noexcept(nothrow_swap) {
     for (std::size_t i = 0; i < a.size(); ++i) {
       if constexpr (swap_by_move) {
         auto v = std::move(other.a[i]);
@@ -684,6 +683,7 @@ struct array {
 
  private:
   static constexpr bool swap_by_move = std::is_move_constructible_v<V> && std::is_move_assignable_v<V>;
+  static constexpr bool nothrow_swap = swap_by_move ? std::is_nothrow_move_constructible_v<V> && std::is_nothrow_move_assignable_v<V> : std::is_nothrow_swappable_v<V>;
 
   constexpr std::size_t checked_index(E pos) const {
     if (auto index = index_type::at(pos); index && *index < a.size()) {

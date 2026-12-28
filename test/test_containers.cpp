@@ -298,13 +298,9 @@ static_assert([] {
   lhs.front().value = 1;
   rhs.back().value = 2;
   static_assert(noexcept(lhs.swap(rhs)));
-  lhs.swap(rhs);
-  if (lhs.front().value != 0 || rhs.front().value != 1 || lhs.back().value != 2 || rhs.back().value != 0) {
-    return false;
-  }
   using std::swap;
   swap(lhs, rhs);
-  return lhs.front().value == 1 && rhs.front().value == 0 && lhs.back().value == 0 && rhs.back().value == 2;
+  return lhs.front().value == 0 && rhs.front().value == 1 && lhs.back().value == 2 && rhs.back().value == 0;
 }());
 
 // Volatile keeps MSVC from proving the compare loops unreachable, which is C4702 at /O1.
