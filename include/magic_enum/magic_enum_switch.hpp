@@ -55,6 +55,9 @@ struct identity {
 
 struct nonesuch {};
 
+template <typename F, typename V>
+using call_result_t = decltype(std::declval<F>()(V{}));
+
 // Avoid std::invoke_result instantiations for ordinary callables.
 template <typename F, typename V, bool = std::is_member_pointer_v<std::decay_t<F>>, typename = void>
 struct invoke_result : identity<nonesuch> {};
@@ -63,7 +66,7 @@ template <typename F, typename V>
 struct invoke_result<F, V, true, std::enable_if_t<std::is_invocable_v<F, V>>> : std::invoke_result<F, V> {};
 
 template <typename F, typename V>
-struct invoke_result<F, V, false, std::void_t<decltype(std::declval<F>()(std::declval<V>()))>> : identity<decltype(std::declval<F>()(std::declval<V>()))> {};
+struct invoke_result<F, V, false, std::void_t<call_result_t<F, V>>> : identity<call_result_t<F, V>> {};
 
 template <typename F, typename V>
 using invoke_result_t = typename invoke_result<F, V>::type;
@@ -93,22 +96,24 @@ template <typename T0, typename T1, typename T2, typename T3, typename T4, typen
 struct common_type<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, Next, Ts...>
     : common_type_next<typename common_type<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15>::type, Next, Ts...> {};
 
+template <typename R, typename... Ts>
+constexpr auto common_result() noexcept {
+  using Fold = common_type<R, Ts...>;
+  if constexpr (std::is_same_v<type_list<R, Ts...>, type_list<Ts..., R>>) {
+    // Preserve user specializations of common_type<R, R> when skipping the fold.
+    using Pair = common_type<R, R>;
+    return std::conditional_t<std::is_same_v<typename Pair::type, std::decay_t<R>>, Pair, Fold>{};
+  } else {
+    return Fold{};
+  }
+}
+
 template <typename E, enum_subtype S, typename F, std::size_t... J>
 constexpr auto common_invocable(std::index_sequence<J...>) noexcept {
-  if constexpr (count_v<E, S> == 0) {
+  if constexpr (sizeof...(J) == 0) {
     return identity<nonesuch>{};
   } else {
-    using R = invoke_result_t<F, enum_constant<values_v<E, S>[0]>>;
-    // Preserve user specializations of common_type<R, R> when skipping the fold.
-    if constexpr (std::is_same_v<type_list<R, invoke_result_t<F, enum_constant<values_v<E, S>[J]>>...>, type_list<invoke_result_t<F, enum_constant<values_v<E, S>[J]>>..., R>>) {
-      if constexpr (std::is_same_v<typename common_type<R, R>::type, std::decay_t<R>>) {
-        return identity<std::decay_t<R>>{};
-      } else {
-        return common_type<invoke_result_t<F, enum_constant<values_v<E, S>[J]>>...>{};
-      }
-    } else {
-      return common_type<invoke_result_t<F, enum_constant<values_v<E, S>[J]>>...>{};
-    }
+    return common_result<invoke_result_t<F, enum_constant<values_v<E, S>[J]>>...>();
   }
 }
 
