@@ -13,11 +13,13 @@
 
 #include "test_helpers.hpp"
 
+#include <any>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -245,11 +247,11 @@ struct AnySwitchCase {
   constexpr int operator()(T) const { return 1; }
 };
 
-template <typename E, typename = void>
+template <typename E, typename F = AnySwitchCase, typename = void>
 inline constexpr bool switch_accepts_v = false;
 
-template <typename E>
-inline constexpr bool switch_accepts_v<E, std::void_t<decltype(magic_enum::enum_switch(AnySwitchCase{}, std::declval<E>()))>> = true;
+template <typename E, typename F>
+inline constexpr bool switch_accepts_v<E, F, std::void_t<decltype(magic_enum::enum_switch(std::declval<F>(), std::declval<E>()))>> = true;
 
 template <typename E, typename = void>
 inline constexpr bool switch_fallback_accepts_v = false;
@@ -697,75 +699,53 @@ enum class LargeSwitchEnum {
 } // namespace
 
 TEST_CASE("enum_switch explicit void and heterogeneous return types") {
-  SUBCASE("enum_switch<void> discards non-void callback results") {
-    int called = 0;
-    enum_switch<void>([&called](auto val) {
-      ++called;
+  constexpr auto mixed = [](auto val) {
+    if constexpr (val() == Color::RED) {
+      return 42;
+    } else {
+      return std::string_view{"other"};
+    }
+  };
+  static_assert(!switch_accepts_v<Color, decltype(mixed)>);
+  static_assert(enum_switch<int>(mixed, Color::RED) == 42);
+  static_assert(enum_switch<int>(mixed, Color::GREEN) == 0);
+  static_assert(enum_switch<int>(mixed, Color::GREEN, -1) == -1);
+
+  using E = LargeSwitchEnum;
+  // Failure in the first chunk is final even if a later type accepts anything.
+  constexpr auto first = [](auto val) {
+    if constexpr (val() == E::V1) {
+      return std::string_view{"v1"};
+    } else if constexpr (val() == E::V16) {
+      return std::any{16};
+    } else {
       return enum_integer(val());
-    }, Color::RED);
-    REQUIRE(called == 1);
+    }
+  };
+  static_assert(!switch_accepts_v<E, decltype(first)>);
+  static_assert(std::is_same_v<decltype(enum_switch<int>(first, E::V1)), int>);
+  static_assert(enum_switch<int>(first, E::V1) == 0);
+  static_assert(enum_switch<int>(first, E::V1, -1) == -1);
+  static_assert(enum_switch(first, E::V1, -1) == -1);
+  static_assert(enum_switch<int>(first, E::V18) == 18);
 
-    enum_switch<void>([&called](auto val) {
-      ++called;
-      if constexpr (val() == Color::RED) {
-        return 42;
-      } else {
-        return std::string_view{"other"};
-      }
-    }, Color::GREEN);
-    REQUIRE(called == 2);
-  }
+  constexpr auto tail = [](auto val) {
+    if constexpr (val() == E::V17) {
+      return std::string_view{"v17"};
+    } else {
+      return enum_integer(val());
+    }
+  };
+  static_assert(!switch_accepts_v<E, decltype(tail)>);
+  static_assert(enum_switch<int>(tail, E::V5) == 5);
+  static_assert(enum_switch<int>(tail, E::V17, -2) == -2);
+  static_assert(enum_switch<int>(tail, E::V19) == 19);
 
-  SUBCASE("explicit Result falls back when branches return unrelated types") {
-    const auto switcher = [](auto val) {
-      if constexpr (val() == Color::RED) {
-        return 42;
-      } else {
-        return std::string_view{"other"};
-      }
-    };
-    REQUIRE(enum_switch<int>(switcher, Color::RED) == 42);
-    REQUIRE(enum_switch<int>(switcher, Color::GREEN) == 0);
-    REQUIRE(enum_switch<int>(switcher, Color::GREEN, -1) == -1);
-  }
-
-  SUBCASE("explicit Result and void with >16 enum values (chunked common_type)") {
-    // Unrelated types within the first 16-value chunk.
-    const auto fail_first_chunk = [](auto val) {
-      if constexpr (val() == LargeSwitchEnum::V0) {
-        return 10;
-      } else if constexpr (val() == LargeSwitchEnum::V1) {
-        return std::string_view{"v1"};
-      } else {
-        return 20;
-      }
-    };
-    REQUIRE(enum_switch<int>(fail_first_chunk, LargeSwitchEnum::V0) == 10);
-    REQUIRE(enum_switch<int>(fail_first_chunk, LargeSwitchEnum::V1) == 0);
-    REQUIRE(enum_switch<int>(fail_first_chunk, LargeSwitchEnum::V1, -1) == -1);
-    REQUIRE(enum_switch<int>(fail_first_chunk, LargeSwitchEnum::V18) == 20);
-
-    // First 16-value chunk shares a common type; mismatch occurs in the tail chunk.
-    const auto fail_second_chunk = [](auto val) {
-      if constexpr (val() == LargeSwitchEnum::V17) {
-        return std::string_view{"v17"};
-      } else {
-        return enum_integer(val());
-      }
-    };
-    REQUIRE(enum_switch<int>(fail_second_chunk, LargeSwitchEnum::V5) == 5);
-    REQUIRE(enum_switch<int>(fail_second_chunk, LargeSwitchEnum::V17, -2) == -2);
-    REQUIRE(enum_switch<int>(fail_second_chunk, LargeSwitchEnum::V19) == 19);
-
-    int void_called = 0;
-    enum_switch<void>([&void_called](auto val) {
-      ++void_called;
-      if constexpr (val() == LargeSwitchEnum::V0) {
-        return 1;
-      } else {
-        return std::string_view{"other"};
-      }
-    }, LargeSwitchEnum::V17);
-    REQUIRE(void_called == 1);
-  }
+  int called = 0;
+  enum_switch<void>([&](auto val) { ++called; return enum_integer(val()); }, Color::RED);
+  REQUIRE(called == 1);
+  enum_switch<void>([&](auto val) { ++called; return mixed(val); }, Color::GREEN);
+  REQUIRE(called == 2);
+  enum_switch<void>([&](auto val) { ++called; return tail(val); }, E::V17);
+  REQUIRE(called == 3);
 }
