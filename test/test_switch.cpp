@@ -719,4 +719,49 @@ TEST_CASE("enum_switch explicit void and heterogeneous return types") {
     REQUIRE(enum_switch<int>(switcher, Color::GREEN) == 0);
     REQUIRE(enum_switch<int>(switcher, Color::GREEN, -1) == -1);
   }
+
+  SUBCASE("explicit Result and void with >16 enum values (chunked common_type)") {
+    enum class LargeEnum {
+      V0, V1, V2, V3, V4, V5, V6, V7, V8, V9,
+      V10, V11, V12, V13, V14, V15, V16, V17, V18, V19
+    };
+
+    // Unrelated types within the first 16-value chunk.
+    const auto fail_first_chunk = [](auto val) {
+      if constexpr (val() == LargeEnum::V0) {
+        return 10;
+      } else if constexpr (val() == LargeEnum::V1) {
+        return std::string_view{"v1"};
+      } else {
+        return 20;
+      }
+    };
+    REQUIRE(enum_switch<int>(fail_first_chunk, LargeEnum::V0) == 10);
+    REQUIRE(enum_switch<int>(fail_first_chunk, LargeEnum::V1) == 0);
+    REQUIRE(enum_switch<int>(fail_first_chunk, LargeEnum::V1, -1) == -1);
+    REQUIRE(enum_switch<int>(fail_first_chunk, LargeEnum::V18) == 20);
+
+    // First 16-value chunk shares a common type; mismatch occurs in the tail chunk.
+    const auto fail_second_chunk = [](auto val) {
+      if constexpr (val() == LargeEnum::V17) {
+        return std::string_view{"v17"};
+      } else {
+        return enum_integer(val());
+      }
+    };
+    REQUIRE(enum_switch<int>(fail_second_chunk, LargeEnum::V5) == 5);
+    REQUIRE(enum_switch<int>(fail_second_chunk, LargeEnum::V17, -2) == -2);
+    REQUIRE(enum_switch<int>(fail_second_chunk, LargeEnum::V19) == 19);
+
+    int void_called = 0;
+    enum_switch<void>([&void_called](auto val) {
+      ++void_called;
+      if constexpr (val() == LargeEnum::V0) {
+        return 1;
+      } else {
+        return std::string_view{"other"};
+      }
+    }, LargeEnum::V17);
+    REQUIRE(void_called == 1);
+  }
 }
