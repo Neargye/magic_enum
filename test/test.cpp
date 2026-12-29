@@ -392,8 +392,12 @@ TEST_CASE("enum_cast") {
     static_assert(enum_cast<Directions>("Up") == Directions::Up);
     static_assert(enum_cast<Directions>("Right") == Directions::Right);
     static_assert(!enum_cast<Directions>("").has_value());
-    static_assert(!enum_cast<Directions>("U").has_value());
-    static_assert(!enum_cast<Directions>("Rights").has_value());
+    // Reading any character of this array would fail constant evaluation.
+    static char buffer[6]{};
+    constexpr string_view too_long{buffer, sizeof(buffer)};
+    static_assert(!enum_cast<Directions>(string_view{buffer, 1}).has_value());
+    static_assert(!enum_cast<Directions>(too_long).has_value());
+    static_assert(!enum_contains<Directions>(too_long));
     REQUIRE(enum_cast<Directions>("RIGHT", case_insensitive) == Directions::Right);
 
     constexpr auto dr2 = enum_cast<Directions>("RIGHT", case_insensitive);

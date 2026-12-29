@@ -1621,6 +1621,10 @@ inline constexpr auto names_v = names<E, S>();
 struct name_lengths_t {
   std::size_t min;
   std::size_t max;
+
+  constexpr bool contains(std::size_t size) const noexcept {
+    return min <= size && size <= max;
+  }
 };
 
 template <typename E, enum_subtype S>
@@ -1642,7 +1646,7 @@ constexpr std::size_t name_index([[maybe_unused]] string_view value, [[maybe_unu
   // Skip the loop for empty enums, otherwise MSVC /analyze warns that it never runs.
   if constexpr (count_v<E, S> > 0) {
     if constexpr (is_default_predicate_v<BinaryPredicate>) {
-      if (value.size() < name_lengths_v<E, S>.min || value.size() > name_lengths_v<E, S>.max) {
+      if (!name_lengths_v<E, S>.contains(value.size())) {
         return count_v<E, S>;
       }
     }
@@ -2341,6 +2345,9 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>, typename Bi
 
 #if defined(MAGIC_ENUM_ENABLE_HASH)
   if constexpr (detail::has_usable_hash<&detail::names_v<D, S>, detail::constexpr_hash_t, (detail::count_v<D, S> > 0 && detail::is_default_predicate_v<BinaryPredicate>)>()) {
+    if (!detail::name_lengths_v<D, S>.contains(value.size())) {
+      return {};
+    }
     return detail::hash_switch<&detail::names_v<D, S>>(
         [](std::size_t i) { return optional<D>{detail::values_v<D, S>[i]}; },
         value,
