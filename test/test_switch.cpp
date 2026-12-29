@@ -13,11 +13,13 @@
 
 #include "test_helpers.hpp"
 
+#include <any>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -245,11 +247,11 @@ struct AnySwitchCase {
   constexpr int operator()(T) const { return 1; }
 };
 
-template <typename E, typename = void>
+template <typename E, typename F = AnySwitchCase, typename = void>
 inline constexpr bool switch_accepts_v = false;
 
-template <typename E>
-inline constexpr bool switch_accepts_v<E, std::void_t<decltype(magic_enum::enum_switch(AnySwitchCase{}, std::declval<E>()))>> = true;
+template <typename E, typename F>
+inline constexpr bool switch_accepts_v<E, F, std::void_t<decltype(magic_enum::enum_switch(std::declval<F>(), std::declval<E>()))>> = true;
 
 template <typename E, typename = void>
 inline constexpr bool switch_fallback_accepts_v = false;
@@ -686,3 +688,64 @@ TEST_CASE("flags enum_switch") {
 }
 
 } // namespace flags_test
+
+namespace {
+
+enum class LargeSwitchEnum {
+  V0, V1, V2, V3, V4, V5, V6, V7, V8, V9,
+  V10, V11, V12, V13, V14, V15, V16, V17, V18, V19
+};
+
+} // namespace
+
+TEST_CASE("enum_switch explicit void and heterogeneous return types") {
+  constexpr auto mixed = [](auto val) {
+    if constexpr (val() == Color::RED) {
+      return 42;
+    } else {
+      return std::string_view{"other"};
+    }
+  };
+  static_assert(!switch_accepts_v<Color, decltype(mixed)>);
+  static_assert(enum_switch<int>(mixed, Color::RED) == 42);
+  static_assert(enum_switch<int>(mixed, Color::GREEN) == 0);
+  static_assert(enum_switch<int>(mixed, Color::GREEN, -1) == -1);
+
+  using E = LargeSwitchEnum;
+  // Failure in the first chunk is final even if a later type accepts anything.
+  constexpr auto first = [](auto val) {
+    if constexpr (val() == E::V1) {
+      return std::string_view{"v1"};
+    } else if constexpr (val() == E::V16) {
+      return std::any{16};
+    } else {
+      return enum_integer(val());
+    }
+  };
+  static_assert(!switch_accepts_v<E, decltype(first)>);
+  static_assert(std::is_same_v<decltype(enum_switch<int>(first, E::V1)), int>);
+  static_assert(enum_switch<int>(first, E::V1) == 0);
+  static_assert(enum_switch<int>(first, E::V1, -1) == -1);
+  static_assert(enum_switch(first, E::V1, -1) == -1);
+  static_assert(enum_switch<int>(first, E::V18) == 18);
+
+  constexpr auto tail = [](auto val) {
+    if constexpr (val() == E::V17) {
+      return std::string_view{"v17"};
+    } else {
+      return enum_integer(val());
+    }
+  };
+  static_assert(!switch_accepts_v<E, decltype(tail)>);
+  static_assert(enum_switch<int>(tail, E::V5) == 5);
+  static_assert(enum_switch<int>(tail, E::V17, -2) == -2);
+  static_assert(enum_switch<int>(tail, E::V19) == 19);
+
+  int called = 0;
+  enum_switch<void>([&](auto val) { ++called; return enum_integer(val()); }, Color::RED);
+  REQUIRE(called == 1);
+  enum_switch<void>([&](auto val) { ++called; return mixed(val); }, Color::GREEN);
+  REQUIRE(called == 2);
+  enum_switch<void>([&](auto val) { ++called; return tail(val); }, E::V17);
+  REQUIRE(called == 3);
+}
