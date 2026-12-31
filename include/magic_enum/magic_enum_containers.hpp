@@ -682,8 +682,8 @@ struct array {
   container_type a;
 
  private:
-  // By-value swap marks a proxy like bitset::reference, its moved copy still aliases the element.
-  static constexpr bool swap_by_move = std::is_move_constructible_v<V> && std::is_move_assignable_v<V> && !std::is_swappable_with_v<V, V>;
+  // Swappable const values mark a proxy like bitset::reference, its moved copy still aliases the element.
+  static constexpr bool swap_by_move = std::is_move_constructible_v<V> && std::is_move_assignable_v<V> && !std::is_swappable_v<const V>;
   static constexpr bool nothrow_swap = swap_by_move ? std::is_nothrow_move_constructible_v<V> && std::is_nothrow_move_assignable_v<V> : std::is_nothrow_swappable_v<V>;
 
   constexpr std::size_t checked_index(E pos) const {

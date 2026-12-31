@@ -278,6 +278,22 @@ static_assert([] {
   return lhs[Color::RED] == 4 && rhs[Color::RED] == 1;
 }());
 
+struct RvalueSwap {
+  int value;
+  friend constexpr void swap(RvalueSwap&& lhs, RvalueSwap&& rhs) noexcept {
+    const int tmp = lhs.value;
+    lhs.value = rhs.value;
+    rhs.value = tmp;
+  }
+};
+
+static_assert([] {
+  using Array = magic_enum::containers::array<OnlyZeroFlags, RvalueSwap>;
+  Array lhs{{RvalueSwap{1}}}, rhs{{RvalueSwap{2}}};
+  lhs.swap(rhs);
+  return lhs.front().value == 2 && rhs.front().value == 1;
+}());
+
 struct ImmovableElement {
   int value{};
   ImmovableElement() = default;
@@ -876,6 +892,19 @@ TEST_CASE("containers_bitset_reference_swap") {
     swap(value[Color::GREEN], value[Color::GREEN]);
     return value == Bitset{Color::GREEN};
   }());
+}
+
+TEST_CASE("containers_array_swap_vector_bool_references") {
+  using References = magic_enum::containers::array<OnlyZeroFlags, std::vector<bool>::reference>;
+  std::vector<bool> bits{true, false};
+  References lhs{{bits[0]}}, rhs{{bits[1]}};
+  lhs.swap(rhs);
+  CHECK_FALSE(bits[0]);
+  CHECK(bits[1]);
+  using std::swap;
+  swap(lhs, rhs);
+  CHECK(bits[0]);
+  CHECK_FALSE(bits[1]);
 }
 
 TEST_CASE("containers_array_swap_bitset_references") {
