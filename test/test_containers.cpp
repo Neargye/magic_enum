@@ -850,6 +850,33 @@ TEST_CASE("containers_bitset_reference") {
   REQUIRE(check());
 }
 
+TEST_CASE("containers_bitset_reference_swap") {
+  using Bitset = magic_enum::containers::bitset<Color>;
+  using std::swap;
+  Bitset bits{Color::RED, Color::BLUE};
+  auto red = bits[Color::RED];
+  auto green = bits[Color::GREEN];
+  swap(red, green);
+  CHECK_FALSE(bits.test(Color::RED));
+  CHECK(bits.test(Color::GREEN));
+  CHECK(bits.test(Color::BLUE));
+
+  Bitset other;
+  auto blue = bits[Color::BLUE];
+  auto other_red = other[Color::RED];
+  swap(other_red, blue);
+  CHECK(other.test(Color::RED));
+  CHECK_FALSE(bits.test(Color::BLUE));
+
+  static_assert([] {
+    using std::swap;
+    Bitset value{Color::RED};
+    swap(value[Color::RED], value[Color::GREEN]);
+    swap(value[Color::GREEN], value[Color::GREEN]);
+    return value == Bitset{Color::GREEN};
+  }());
+}
+
 TEST_CASE("containers_bitset_ostream_field_width") {
   using Bitset = magic_enum::containers::bitset<Color>;
   const Bitset bits{Color::RED, Color::BLUE};

@@ -917,6 +917,13 @@ class bitset {
   using iterator = iterator_impl<>;
   using const_iterator = iterator_impl<const bitset*>;
 
+  friend constexpr void swap(reference lhs, reference rhs) noexcept {
+    // A copy of the proxy would still refer to the bit modified by the first assignment.
+    const bool tmp = lhs;
+    lhs = rhs;
+    rhs = tmp;
+  }
+
   constexpr bitset() noexcept : a{{}} {}
 
   constexpr explicit bitset(detail::raw_access_t) noexcept : a{{}} {}
