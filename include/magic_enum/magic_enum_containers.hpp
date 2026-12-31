@@ -91,6 +91,14 @@ inline constexpr bool is_transparent_v{};
 template <typename T>
 inline constexpr bool is_transparent_v<T, std::void_t<typename T::is_transparent>>{true};
 
+// Moving a bit reference copies the proxy, not the bit it refers to.
+template <typename T, typename = void>
+struct is_bitset_reference : std::false_type {};
+
+template <typename T>
+struct is_bitset_reference<T, std::void_t<typename T::magic_enum_bitset_type::reference>>
+    : std::is_same<T, typename T::magic_enum_bitset_type::reference> {};
+
 template <typename T1, typename T2>
 constexpr bool equal(T1&& t1, T2&& t2) {
   auto first1 = t1.begin();
@@ -682,7 +690,8 @@ struct array {
   container_type a;
 
  private:
-  static constexpr bool swap_by_move = std::is_move_constructible_v<V> && std::is_move_assignable_v<V>;
+  static constexpr bool swap_by_move = std::is_move_constructible_v<V> && std::is_move_assignable_v<V> &&
+                                       !detail::is_bitset_reference<V>::value;
   static constexpr bool nothrow_swap = swap_by_move ? std::is_nothrow_move_constructible_v<V> && std::is_nothrow_move_assignable_v<V> : std::is_nothrow_swappable_v<V>;
 
   constexpr std::size_t checked_index(E pos) const {
@@ -764,6 +773,9 @@ class bitset {
   template <typename parent_t = bitset*>
   class reference_impl {
     friend class bitset;
+    template <typename, typename>
+    friend struct detail::is_bitset_reference;
+    using magic_enum_bitset_type = bitset;
 
     parent_t parent;
     std::size_t word_index;

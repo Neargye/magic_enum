@@ -20,6 +20,7 @@
 #include "test_fixed_string.hpp"
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <iostream>
 #include <iterator>
@@ -875,6 +876,34 @@ TEST_CASE("containers_bitset_reference_swap") {
     swap(value[Color::GREEN], value[Color::GREEN]);
     return value == Bitset{Color::GREEN};
   }());
+}
+
+TEST_CASE("containers_array_swap_bitset_references") {
+  static_assert([] {
+    magic_enum::containers::array<Color, std::array<int, 1>> lhs{}, rhs{};
+    lhs.front()[0] = 1;
+    rhs.front()[0] = 2;
+    lhs.swap(rhs);
+    return lhs.front()[0] == 2 && rhs.front()[0] == 1;
+  }());
+
+  using Bits = magic_enum::containers::bitset<Color>;
+  using References = magic_enum::containers::array<Color, Bits::reference>;
+  constexpr auto check = [] {
+    Bits a{Color::RED}, b{Color::GREEN, Color::BLUE};
+    References lhs{{a[Color::RED], a[Color::GREEN], a[Color::BLUE]}};
+    References rhs{{b[Color::RED], b[Color::GREEN], b[Color::BLUE]}};
+    static_assert(noexcept(lhs.swap(rhs)));
+    lhs.swap(rhs);
+    if (a != Bits{Color::GREEN, Color::BLUE} || b != Bits{Color::RED}) {
+      return false;
+    }
+    using std::swap;
+    swap(lhs, rhs);
+    return a == Bits{Color::RED} && b == Bits{Color::GREEN, Color::BLUE};
+  };
+  static_assert(check());
+  CHECK(check());
 }
 
 TEST_CASE("containers_bitset_ostream_field_width") {
