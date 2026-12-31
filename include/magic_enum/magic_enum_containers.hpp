@@ -1421,7 +1421,7 @@ class set {
   }
 
   template <typename K, typename KC = key_compare>
-  constexpr std::enable_if_t<detail::is_transparent_v<KC> && !std::is_same_v<std::decay_t<K>, key_type>, size_type> erase(K&& x) {
+  constexpr std::enable_if_t<detail::is_transparent_v<KC> && !std::is_same_v<std::decay_t<K>, key_type> && !std::is_convertible_v<K&&, const_iterator>, size_type> erase(K&& x) {
     size_type c = 0;
     for (auto [first, last] = detail::equal_range(index_type::begin(), index_type::end(), x, key_compare{}); first != last; ++first) {
       c += erase_at(static_cast<std::size_t>(first - index_type::begin()));
