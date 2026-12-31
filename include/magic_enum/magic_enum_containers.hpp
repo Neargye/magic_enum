@@ -91,15 +91,6 @@ inline constexpr bool is_transparent_v{};
 template <typename T>
 inline constexpr bool is_transparent_v<T, std::void_t<typename T::is_transparent>>{true};
 
-template <typename T>
-struct array_element {};
-
-template <typename T>
-constexpr bool is_bitset_reference(array_element<T>) noexcept { return false; }
-
-template <typename T>
-inline constexpr bool is_bitset_reference_v = is_bitset_reference(array_element<T>{});
-
 template <typename T1, typename T2>
 constexpr bool equal(T1&& t1, T2&& t2) {
   auto first1 = t1.begin();
@@ -691,7 +682,8 @@ struct array {
   container_type a;
 
  private:
-  static constexpr bool swap_by_move = std::is_move_constructible_v<V> && std::is_move_assignable_v<V> && !detail::is_bitset_reference_v<V>;
+  // By-value swap marks a proxy like bitset::reference, its moved copy still aliases the element.
+  static constexpr bool swap_by_move = std::is_move_constructible_v<V> && std::is_move_assignable_v<V> && !std::is_swappable_with_v<V, V>;
   static constexpr bool nothrow_swap = swap_by_move ? std::is_nothrow_move_constructible_v<V> && std::is_nothrow_move_assignable_v<V> : std::is_nothrow_swappable_v<V>;
 
   constexpr std::size_t checked_index(E pos) const {
@@ -925,9 +917,6 @@ class bitset {
   using const_reference = reference_impl<const bitset*>;
   using iterator = iterator_impl<>;
   using const_iterator = iterator_impl<const bitset*>;
-
-  // array::swap must exchange the bits through the overload below.
-  friend constexpr bool is_bitset_reference(detail::array_element<reference>) noexcept { return true; }
 
   friend constexpr void swap(reference lhs, reference rhs) noexcept {
     // A copy of the proxy would still refer to the bit modified by the first assignment.
