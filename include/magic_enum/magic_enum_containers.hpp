@@ -773,9 +773,6 @@ class bitset {
   template <typename parent_t = bitset*>
   class reference_impl {
     friend class bitset;
-    template <typename, typename>
-    friend struct detail::is_bitset_reference;
-    using magic_enum_bitset_type = bitset;
 
     parent_t parent;
     std::size_t word_index;
@@ -784,6 +781,8 @@ class bitset {
     constexpr reference_impl(parent_t p, std::size_t i) noexcept : parent(p), word_index(base_type_count == 1 ? 0 : i / bits_per_base), mask(bit_mask(i)) {}
 
    public:
+    using magic_enum_bitset_type = bitset;
+
     constexpr reference_impl(const reference_impl&) noexcept = default;
 
     constexpr reference_impl& operator=(bool v) noexcept {
