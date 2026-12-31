@@ -1684,6 +1684,8 @@ TEST_CASE("containers_set") {
   REQUIRE_THROWS(static_cast<void>(color_name_set.find(ThrowingConversion{})));
   REQUIRE(color_name_set.erase("GREEN") == 1);
   REQUIRE_FALSE(color_name_set.contains(Color::GREEN));
+  REQUIRE(color_name_set.erase(std::cref(blue_by_literal)) == color_name_set.find(Color::RED));
+  REQUIRE_FALSE(color_name_set.contains(Color::BLUE));
   REQUIRE_THROWS(static_cast<void>(color_name_set.emplace(ThrowingConversion{})));
   REQUIRE_THROWS(static_cast<void>(color_name_set.emplace_hint(color_name_set.end(), ThrowingConversion{})));
 
