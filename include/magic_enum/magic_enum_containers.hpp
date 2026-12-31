@@ -91,13 +91,14 @@ inline constexpr bool is_transparent_v{};
 template <typename T>
 inline constexpr bool is_transparent_v<T, std::void_t<typename T::is_transparent>>{true};
 
-// Moving a bit reference copies the proxy, not the bit it refers to.
-template <typename T, typename = void>
-struct is_bitset_reference : std::false_type {};
+template <typename T>
+struct array_element {};
 
 template <typename T>
-struct is_bitset_reference<T, std::void_t<typename T::magic_enum_bitset_type::reference>>
-    : std::is_same<T, typename T::magic_enum_bitset_type::reference> {};
+constexpr bool is_bitset_reference(array_element<T>) noexcept { return false; }
+
+template <typename T>
+inline constexpr bool is_bitset_reference_v = is_bitset_reference(array_element<T>{});
 
 template <typename T1, typename T2>
 constexpr bool equal(T1&& t1, T2&& t2) {
@@ -690,8 +691,7 @@ struct array {
   container_type a;
 
  private:
-  static constexpr bool swap_by_move = std::is_move_constructible_v<V> && std::is_move_assignable_v<V> &&
-                                       !detail::is_bitset_reference<V>::value;
+  static constexpr bool swap_by_move = std::is_move_constructible_v<V> && std::is_move_assignable_v<V> && !detail::is_bitset_reference_v<V>;
   static constexpr bool nothrow_swap = swap_by_move ? std::is_nothrow_move_constructible_v<V> && std::is_nothrow_move_assignable_v<V> : std::is_nothrow_swappable_v<V>;
 
   constexpr std::size_t checked_index(E pos) const {
@@ -781,8 +781,6 @@ class bitset {
     constexpr reference_impl(parent_t p, std::size_t i) noexcept : parent(p), word_index(base_type_count == 1 ? 0 : i / bits_per_base), mask(bit_mask(i)) {}
 
    public:
-    using magic_enum_bitset_type = bitset;
-
     constexpr reference_impl(const reference_impl&) noexcept = default;
 
     constexpr reference_impl& operator=(bool v) noexcept {
@@ -927,6 +925,9 @@ class bitset {
   using const_reference = reference_impl<const bitset*>;
   using iterator = iterator_impl<>;
   using const_iterator = iterator_impl<const bitset*>;
+
+  // array::swap must exchange the bits through the overload below.
+  friend constexpr bool is_bitset_reference(detail::array_element<reference>) noexcept { return true; }
 
   friend constexpr void swap(reference lhs, reference rhs) noexcept {
     // A copy of the proxy would still refer to the bit modified by the first assignment.
