@@ -20,6 +20,7 @@
 #include "test_fixed_string.hpp"
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <iostream>
 #include <iterator>
@@ -275,6 +276,22 @@ static_assert([] {
   magic_enum::containers::array<Color, int> rhs{{4, 5, 6}};
   lhs.swap(rhs);
   return lhs[Color::RED] == 4 && rhs[Color::RED] == 1;
+}());
+
+struct RvalueSwap {
+  int value;
+  friend constexpr void swap(RvalueSwap&& lhs, RvalueSwap&& rhs) noexcept {
+    const int tmp = lhs.value;
+    lhs.value = rhs.value;
+    rhs.value = tmp;
+  }
+};
+
+static_assert([] {
+  using Array = magic_enum::containers::array<OnlyZeroFlags, RvalueSwap>;
+  Array lhs{{RvalueSwap{1}}}, rhs{{RvalueSwap{2}}};
+  lhs.swap(rhs);
+  return lhs.front().value == 2 && rhs.front().value == 1;
 }());
 
 struct ImmovableElement {
@@ -875,6 +892,47 @@ TEST_CASE("containers_bitset_reference_swap") {
     swap(value[Color::GREEN], value[Color::GREEN]);
     return value == Bitset{Color::GREEN};
   }());
+}
+
+TEST_CASE("containers_array_swap_vector_bool_references") {
+  using References = magic_enum::containers::array<OnlyZeroFlags, std::vector<bool>::reference>;
+  std::vector<bool> bits{true, false};
+  References lhs{{bits[0]}}, rhs{{bits[1]}};
+  lhs.swap(rhs);
+  CHECK_FALSE(bits[0]);
+  CHECK(bits[1]);
+  using std::swap;
+  swap(lhs, rhs);
+  CHECK(bits[0]);
+  CHECK_FALSE(bits[1]);
+}
+
+TEST_CASE("containers_array_swap_bitset_references") {
+  static_assert([] {
+    magic_enum::containers::array<Color, std::array<int, 1>> lhs{}, rhs{};
+    lhs.front()[0] = 1;
+    rhs.front()[0] = 2;
+    lhs.swap(rhs);
+    return lhs.front()[0] == 2 && rhs.front()[0] == 1;
+  }());
+
+  using Bits = magic_enum::containers::bitset<Color>;
+  using References = magic_enum::containers::array<Color, Bits::reference>;
+  constexpr auto check = [] {
+    Bits a{Color::RED}, b{Color::GREEN, Color::BLUE};
+    References lhs{{a[Color::RED], a[Color::GREEN], a[Color::BLUE]}};
+    References rhs{{b[Color::RED], b[Color::GREEN], b[Color::BLUE]}};
+    static_assert(noexcept(lhs.swap(rhs)));
+    lhs.swap(rhs);
+    if (a != Bits{Color::GREEN, Color::BLUE} || b != Bits{Color::RED}) {
+      return false;
+    }
+    using std::swap;
+    swap(lhs, rhs);
+    return a == Bits{Color::RED} && b == Bits{Color::GREEN, Color::BLUE};
+  };
+  static_assert(check());
+  CHECK(check());
 }
 
 TEST_CASE("containers_bitset_ostream_field_width") {
