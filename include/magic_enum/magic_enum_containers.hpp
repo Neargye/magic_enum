@@ -917,6 +917,8 @@ class bitset {
   using const_reference = reference_impl<const bitset*>;
   using iterator = iterator_impl<>;
   using const_iterator = iterator_impl<const bitset*>;
+  using reverse_iterator = std::reverse_iterator<iterator>;
+  using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 
   friend constexpr void swap(reference lhs, reference rhs) noexcept {
     // A copy of the proxy would still refer to the bit modified by the first assignment.
@@ -1026,6 +1028,18 @@ class bitset {
   [[nodiscard]] constexpr const_iterator end() const noexcept { return const_iterator::end(this); }
 
   [[nodiscard]] constexpr const_iterator cend() const noexcept { return const_iterator::end(this); }
+
+  [[nodiscard]] constexpr reverse_iterator rbegin() noexcept { return reverse_iterator{end()}; }
+
+  [[nodiscard]] constexpr const_reverse_iterator rbegin() const noexcept { return const_reverse_iterator{end()}; }
+
+  [[nodiscard]] constexpr const_reverse_iterator crbegin() const noexcept { return const_reverse_iterator{cend()}; }
+
+  [[nodiscard]] constexpr reverse_iterator rend() noexcept { return reverse_iterator{begin()}; }
+
+  [[nodiscard]] constexpr const_reverse_iterator rend() const noexcept { return const_reverse_iterator{begin()}; }
+
+  [[nodiscard]] constexpr const_reverse_iterator crend() const noexcept { return const_reverse_iterator{cbegin()}; }
 
   [[nodiscard]] constexpr const_iterator find(E pos) const noexcept {
     if (auto i = domain::at(pos); i && *i < size() && test_at(*i)) {

@@ -1911,6 +1911,40 @@ TEST_CASE("containers_set_reverse_iterator") {
   REQUIRE(std::distance(by_name.rbegin(), by_name.rend()) == 2);
 }
 
+TEST_CASE("containers_bitset_reverse_iterator") {
+  using Bitset = magic_enum::containers::bitset<Color>;
+  const Bitset empty;
+  REQUIRE(empty.rbegin() == empty.rend());
+  REQUIRE(empty.crbegin() == empty.crend());
+
+  const Bitset sparse{Color::RED, Color::BLUE};
+  auto it = sparse.rbegin();
+  REQUIRE(*it == Color::BLUE);
+  REQUIRE(*it++ == Color::BLUE);
+  REQUIRE(*it == Color::RED);
+  REQUIRE(++it == sparse.rend());
+  REQUIRE(*--it == Color::RED);
+  REQUIRE(*--it == Color::BLUE);
+  REQUIRE(it == sparse.crbegin());
+  REQUIRE(std::distance(sparse.crbegin(), sparse.crend()) == 2);
+
+  Bitset singleton{Color::GREEN};
+  REQUIRE(*singleton.rbegin() == Color::GREEN);
+  REQUIRE(std::next(singleton.rbegin()) == singleton.rend());
+  REQUIRE(std::next(singleton.crbegin()) == singleton.crend());
+
+  static_assert([] {
+    const Bitset bits{Color::RED, Color::BLUE};
+    return *bits.rbegin() == Color::BLUE && *std::next(bits.rbegin()) == Color::RED && std::next(bits.rbegin(), 2) == bits.rend();
+  }());
+
+  const magic_enum::containers::bitset<Wide256> wide{Wide256::W000, Wide256::W128, Wide256::W255};
+  REQUIRE(*wide.rbegin() == Wide256::W255);
+  REQUIRE(*std::next(wide.rbegin()) == Wide256::W128);
+  REQUIRE(*std::next(wide.rbegin(), 2) == Wide256::W000);
+  REQUIRE(std::next(wide.rbegin(), 3) == wide.rend());
+}
+
 template <typename E, typename Cmp = std::less<>>
 void check_set_bounds(std::initializer_list<E> keys) {
   const magic_enum::containers::set<E, Cmp> actual{keys};
