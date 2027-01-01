@@ -41,5 +41,8 @@ if(MAGIC_ENUM_USE_MODULES)
     ${MAGIC_ENUM_MODULE_CXX_STANDARD}
   )
   set_target_properties(example_module_usage PROPERTIES CXX_SCAN_FOR_MODULES ON)
+  if(MAGIC_ENUM_MODULE_WITH_FMT)
+    target_link_libraries(example_module_usage PRIVATE ${MAGIC_ENUM_MODULE_FMT_TARGET})
+  endif()
   magic_enum_set_module_std(example_module_usage MAGIC_ENUM_TEST_IMPORT_STD)
 endif()
